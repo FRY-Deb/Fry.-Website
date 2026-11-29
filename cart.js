@@ -459,10 +459,10 @@
   function postalProblem() {
     var raw = getField(POSTAL_KEY).replace(/\s/g, "");
     if (typeof FRY_zonaPorCP !== "function") return "No hemos podido cargar las zonas de reparto. Recarga la página e inténtalo otra vez.";
-    if (raw === "") return "Falta el código postal. Escríbelo en el campo «Código postal de entrega» (5 cifras) para calcular el envío y poder pedir.";
-    if (!/^\d+$/.test(raw)) return "El código postal solo lleva números. Revisa el campo «Código postal de entrega».";
-    if (raw.length !== 5) return "El código postal tiene que tener 5 cifras y has puesto " + raw.length + ". Revisa el campo «Código postal de entrega».";
-    if (!FRY_zonaPorCP(raw)) return "Ese código postal no existe. Revisa el campo «Código postal de entrega».";
+    if (raw === "") return "Falta el código postal. Escríbelo en el campo «Cód. postal» (5 cifras) para calcular el envío y poder pedir.";
+    if (!/^\d+$/.test(raw)) return "El código postal solo lleva números. Revisa el campo «Cód. postal».";
+    if (raw.length !== 5) return "El código postal tiene que tener 5 cifras y has puesto " + raw.length + ". Revisa el campo «Cód. postal».";
+    if (!FRY_zonaPorCP(raw)) return "Ese código postal no existe. Revisa el campo «Cód. postal».";
     return "";
   }
 
@@ -1375,10 +1375,8 @@
       var postalErr = postalProblem();
       var rawPostal = getField(POSTAL_KEY).replace(/\s/g, "");
       postalStatusEl.className = "cart-postal-status";
-      if (rawPostal === "") {
-        postalStatusEl.textContent = "Escribe tu código postal y calculamos el envío al momento.";
-      } else if (postalErr && rawPostal.length < 5 && /^\d+$/.test(rawPostal)) {
-        postalStatusEl.textContent = "Sigue escribiendo… el código postal tiene 5 cifras.";
+      if (rawPostal === "" || (postalErr && rawPostal.length < 5 && /^\d+$/.test(rawPostal))) {
+        postalStatusEl.textContent = "";
       } else if (postalErr) {
         postalStatusEl.textContent = postalErr;
         postalStatusEl.classList.add("is-error");

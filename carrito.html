@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin />
 <link rel="preload" as="font" href="assets/fonts/Inter-Variable.woff2" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="styles.css?v=20261129" />
+<link rel="stylesheet" href="styles.css?v=20261130" />
 </head>
 <body>
 <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -76,9 +76,15 @@
             <label for="customerName">Nombre</label>
             <input type="text" id="customerName" placeholder="Tu nombre" />
           </div>
-          <div class="field-inline" data-delivery-only>
-            <label for="streetAddress">Calle y número</label>
-            <input type="text" id="streetAddress" placeholder="Calle y número" />
+          <div class="field-inline field-street-cp" data-delivery-only>
+            <div class="field-street">
+              <label for="streetAddress">Calle y número</label>
+              <input type="text" id="streetAddress" placeholder="Calle y número" />
+            </div>
+            <div class="field-cp">
+              <label for="postalCode">Cód. postal</label>
+              <input type="text" id="postalCode" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="Cód. postal" data-postal-input />
+            </div>
           </div>
           <div class="field-inline" data-delivery-only>
             <label for="floorDoor">Piso / Puerta (opcional)</label>
@@ -89,6 +95,8 @@
             <input type="text" id="accessNotes" placeholder="Instrucciones de acceso" />
           </div>
         </div>
+        <p class="cart-postal-status" data-postal-status aria-live="polite" data-delivery-only></p>
+        <p class="cart-shipping-hint" data-shipping-hint style="display:none;">Fuera de nuestro radio habitual de reparto — te confirmamos el envío por WhatsApp antes de cerrar el pedido.</p>
         <p class="admin-status" id="orderBlockMsg" data-order-block-msg style="display:none; color:var(--red); margin-top:10px;"></p>
       </div>
 
@@ -102,13 +110,6 @@
         <select id="howFound">
           <option value="">— Prefiero no decirlo —</option>
         </select>
-      </div>
-
-      <div class="cart-shipping" data-delivery-only>
-        <label for="postalCode" class="cart-shipping-label">Código postal de entrega</label>
-        <input type="text" id="postalCode" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="Tu código postal" data-postal-input />
-        <p class="cart-postal-status" data-postal-status aria-live="polite">Escribe tu código postal y calculamos el envío al momento.</p>
-        <p class="cart-shipping-hint" data-shipping-hint style="display:none;">Fuera de nuestro radio habitual de reparto — te confirmamos el envío por WhatsApp antes de cerrar el pedido.</p>
       </div>
 
       <div class="cart-extra-field" data-delivery-only>
@@ -228,6 +229,6 @@
 <script defer src="blackfriday-config.js?v=20261127"></script>
 <script defer src="zonas-cp.js?v=20261129"></script>
 <script defer src="rewards-config.js?v=20261127b"></script>
-<script defer src="cart.js?v=20261130e"></script>
+<script defer src="cart.js?v=20261130g"></script>
 </body>
 </html>
