@@ -1405,7 +1405,7 @@
     }
 
     if (blockReason === "zone") {
-      if (totalEl) totalEl.textContent = "Escribe tu código postal para ver el total";
+      if (totalEl) totalEl.textContent = "";
     } else if (shipping.cost === null) {
       if (totalEl) totalEl.textContent = formatPrice(subtotalConDescuento) + " + envío";
     } else {
