@@ -875,15 +875,21 @@ body.fry-intro-finished .fry-intro {
   color: var(--cream-mute);
   margin-bottom: 8px;
 }
-#shippingZone {
+#postalCode {
   width: 100%;
   background: var(--bg-2);
   color: var(--cream);
   border: 1px solid var(--line-strong);
   padding: 10px 12px;
   font-family: var(--sans);
-  font-size: 14px;
+  font-size: 16px; letter-spacing: 0.12em;
 }
+.cart-postal-status {
+  margin-top: 10px; font-size: 13px; line-height: 1.5; color: var(--cream-2);
+}
+.cart-postal-status.is-error { color: var(--red); font-weight: 700; }
+.cart-postal-status.is-ok { color: var(--cream); }
+.cart-postal-status.is-ok strong { color: var(--red); }
 .cart-shipping-hint {
   margin-top: 10px;
   font-size: 12px;
@@ -913,7 +919,7 @@ body.fry-intro-finished .fry-intro {
   pointer-events: auto; /* dejamos que el click se detecte para mostrar el aviso */
 }
 .btn.is-disabled:hover { background: var(--red); color: var(--cream); transform: none; }
-#shippingZone.is-required {
+#postalCode.is-required {
   border-color: var(--red);
   animation: shipping-pulse 1.4s ease-in-out 2;
 }

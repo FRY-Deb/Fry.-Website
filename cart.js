@@ -11,12 +11,13 @@
   var REWARD_KEY = "fryReward";
   var NAME_KEY = "fryCustomerName";
   var STREET_KEY = "fryStreet";
+  var POSTAL_KEY = "fryPostal";
   var FLOOR_KEY = "fryFloor";
   var ACCESS_NOTES_KEY = "fryAccessNotes";
   var HOW_FOUND_KEY = "fryHowFound";
   var LAST_ORDER_KEY = "fryLastOrder";
   var WHATSAPP_NUMBER = "34669765785"; // debe coincidir con lib/manifest.js
-  var DEFAULT_SHIPPING = ""; // "" = todavía no ha elegido zona (obligatorio antes de pedir)
+  var DEFAULT_SHIPPING = ""; // "" = todavía no hay un código postal válido (obligatorio antes de pedir)
   var DEFAULT_PAYMENT = "Efectivo";
 
   var HOW_FOUND_OPTIONS = ["Instagram", "TikTok", "Boca a boca", "Vi el flyer", "Otro"];
@@ -39,6 +40,11 @@
     "Moratalaz": "40-50 min",
     "Fuera de estas zonas": "A confirmar por WhatsApp"
   };
+
+  function timeEstimateFor(shipping) {
+    if (TIME_ESTIMATES[shipping.zone]) return TIME_ESTIMATES[shipping.zone];
+    return (typeof FRY_tiempoPorCoste === "function") ? FRY_tiempoPorCoste(shipping.cost) : "30-40 min";
+  }
 
   function escHTML(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -439,11 +445,25 @@
 
   function getShippingValue() {
     if (getDeliveryMode() === "pickup") return "Recogida en el local|0";
-    try {
-      return localStorage.getItem(SHIPPING_KEY) || DEFAULT_SHIPPING;
-    } catch (e) {
-      return DEFAULT_SHIPPING;
-    }
+    var z = postalInfo();
+    if (!z) return DEFAULT_SHIPPING;
+    return z.zone + "|" + (z.cost === null ? "" : z.cost.toFixed(2));
+  }
+
+  // Zona y envío según el código postal escrito (null = vacío o no válido).
+  function postalInfo() {
+    return (typeof FRY_zonaPorCP === "function") ? FRY_zonaPorCP(getField(POSTAL_KEY)) : null;
+  }
+
+  // Por qué no se puede pedir: texto exacto del error y campo donde está.
+  function postalProblem() {
+    var raw = getField(POSTAL_KEY).replace(/\s/g, "");
+    if (typeof FRY_zonaPorCP !== "function") return "No hemos podido cargar las zonas de reparto. Recarga la página e inténtalo otra vez.";
+    if (raw === "") return "Falta el código postal. Escríbelo en el campo «Código postal de entrega» (5 cifras) para calcular el envío y poder pedir.";
+    if (!/^\d+$/.test(raw)) return "El código postal solo lleva números (por ejemplo 28021). Revisa el campo «Código postal de entrega».";
+    if (raw.length !== 5) return "El código postal tiene que tener 5 cifras y has puesto " + raw.length + ". Revisa el campo «Código postal de entrega».";
+    if (!FRY_zonaPorCP(raw)) return "Ese código postal no existe. Revisa el campo «Código postal de entrega».";
+    return "";
   }
 
   function saveShippingValue(value) {
@@ -905,6 +925,7 @@
     if (street) {
       var addressLine = "Dirección: " + street;
       if (floor) addressLine += ", " + floor;
+      if (postalInfo()) addressLine += " (CP " + postalInfo().cp + ")";
       lines.push(addressLine);
     }
     if (accessNotes) lines.push("Notas de acceso: " + accessNotes);
@@ -934,8 +955,8 @@
     lines.push("Método de pago: " + getPaymentMethod());
     if (pickup) lines.push("Recogida: el cliente pasa a recogerlo al local");
     else lines.push("Zona de entrega: " + shipping.zone);
-    if (shipping.zone !== "" && TIME_ESTIMATES[shipping.zone]) {
-      lines.push("Tiempo estimado: " + TIME_ESTIMATES[shipping.zone]);
+    if (shipping.zone !== "") {
+      lines.push("Tiempo estimado: " + timeEstimateFor(shipping));
     }
     if (howFound) lines.push("Nos conoció por: " + howFound);
     lines.push("");
@@ -988,6 +1009,7 @@
       deliveryMode: getDeliveryMode(),
       street: getDeliveryMode() === "pickup" ? "" : getField(STREET_KEY),
       floor: getDeliveryMode() === "pickup" ? "" : getField(FLOOR_KEY),
+      postalCode: getDeliveryMode() === "pickup" || !postalInfo() ? "" : postalInfo().cp,
       accessNotes: getDeliveryMode() === "pickup" ? "" : getField(ACCESS_NOTES_KEY),
       orderNotes: document.getElementById("orderNotes") ? document.getElementById("orderNotes").value.trim() : "",
       howFound: getField(HOW_FOUND_KEY),
@@ -1086,7 +1108,8 @@
     var discountLabelEl = document.querySelector("[data-discount-label]");
     var shippingCostEl = document.querySelector("[data-cart-shipping-cost]");
     var shippingHintEl = document.querySelector("[data-shipping-hint]");
-    var shippingSelect = document.querySelector("[data-shipping-select]");
+    var postalInput = document.getElementById("postalCode");
+    var postalStatusEl = document.querySelector("[data-postal-status]");
     var timeEstimateEl = document.querySelector("[data-time-estimate]");
     var paymentSelect = document.querySelector("[data-payment-select]");
     var discountInput = document.querySelector("[data-discount-input]");
@@ -1169,16 +1192,15 @@
     }
 
     // --- zona de entrega ---
-    if (shippingSelect) {
-      shippingSelect.value = getShippingValue();
-      if (!shippingSelect.dataset.bound) {
-        shippingSelect.dataset.bound = "1";
-        shippingSelect.addEventListener("change", function () {
-          saveShippingValue(this.value);
-          renderCartPage();
-        });
-      }
+    if (postalInput && !postalInput.dataset.sanitize) {
+      postalInput.dataset.sanitize = "1";
+      // solo cifras y máximo 5, antes de guardar y recalcular
+      postalInput.addEventListener("input", function () {
+        var clean = postalInput.value.replace(/\D/g, "").slice(0, 5);
+        if (clean !== postalInput.value) postalInput.value = clean;
+      });
     }
+    bindPersistedField("postalCode", POSTAL_KEY);
 
     // --- nombre, dirección y notas del cliente (se guardan para la próxima visita) ---
     bindPersistedField("customerName", NAME_KEY);
@@ -1209,9 +1231,9 @@
     var shipping = parseShippingValue(getShippingValue());
     if (timeEstimateEl) {
       if (shipping.zone === "") {
-        timeEstimateEl.textContent = "Elige tu zona para verlo";
+        timeEstimateEl.textContent = "Escribe tu código postal para verlo";
       } else {
-        timeEstimateEl.textContent = TIME_ESTIMATES[shipping.zone] || "30-40 min";
+        timeEstimateEl.textContent = timeEstimateFor(shipping);
       }
     }
 
@@ -1349,6 +1371,25 @@
 
     var blockReason = getOrderBlockReason(shipping);
 
+    if (postalStatusEl) {
+      var postalErr = postalProblem();
+      var rawPostal = getField(POSTAL_KEY).replace(/\s/g, "");
+      postalStatusEl.className = "cart-postal-status";
+      if (rawPostal === "") {
+        postalStatusEl.textContent = "Escribe tu código postal y calculamos el envío al momento.";
+      } else if (postalErr && rawPostal.length < 5 && /^\d+$/.test(rawPostal)) {
+        postalStatusEl.textContent = "Sigue escribiendo… el código postal tiene 5 cifras.";
+      } else if (postalErr) {
+        postalStatusEl.textContent = postalErr;
+        postalStatusEl.classList.add("is-error");
+      } else if (shipping.cost === null) {
+        postalStatusEl.textContent = "Ese código postal está fuera de nuestro reparto habitual: te confirmamos el envío por WhatsApp.";
+      } else {
+        postalStatusEl.innerHTML = "Entrega en <strong>" + escHTML(shipping.zone) + "</strong> · Envío: <strong>" + formatPrice(shipping.cost) + "</strong>";
+        postalStatusEl.classList.add("is-ok");
+      }
+    }
+
     if (mode === "pickup") {
       if (shippingCostEl) shippingCostEl.textContent = "Recogida (0,00)";
       if (shippingHintEl) shippingHintEl.style.display = "none";
@@ -1364,7 +1405,7 @@
     }
 
     if (blockReason === "zone") {
-      if (totalEl) totalEl.textContent = "Elige tu zona para ver el total";
+      if (totalEl) totalEl.textContent = "Escribe tu código postal para ver el total";
     } else if (shipping.cost === null) {
       if (totalEl) totalEl.textContent = formatPrice(subtotalConDescuento) + " + envío";
     } else {
@@ -1378,8 +1419,15 @@
 
     var blockMsgEl = document.querySelector("[data-order-block-msg]");
     if (blockMsgEl) {
-      if (blockReason === "contact") {
-        blockMsgEl.textContent = getDeliveryMode() === "pickup" ? "Necesitamos tu nombre para preparar tu pedido." : "Necesitamos tu nombre y tu dirección para poder enviarte el pedido.";
+      if (blockReason === "zone") {
+        blockMsgEl.textContent = postalProblem();
+        blockMsgEl.style.display = "block";
+      } else if (blockReason === "contact") {
+        var noName = !getField(NAME_KEY).trim();
+        var noStreet = getDeliveryMode() !== "pickup" && !getField(STREET_KEY).trim();
+        blockMsgEl.textContent = (noName && noStreet) ? "Faltan tu nombre y tu calle y número: rellénalos en «Tus datos» para poder enviarte el pedido."
+          : noName ? "Falta tu nombre: escríbelo en «Tus datos»."
+          : "Falta tu calle y número: escríbelos en «Tus datos» para poder enviarte el pedido.";
         blockMsgEl.style.display = "block";
       } else if (blockReason === "paused") {
         blockMsgEl.textContent = "Hoy ya no aceptamos más pedidos: nos hemos quedado sin producto. ¡Mañana volvemos!";
@@ -1407,6 +1455,9 @@
         orderBtn.addEventListener("click", function (e) {
           if (orderBtn.classList.contains("is-disabled")) return; // el guardia de zona ya lo gestiona
           e.preventDefault();
+          // segunda comprobación justo antes de enviar: el envío sale del CP, nunca de un dato guardado
+          var recheck = getOrderBlockReason(parseShippingValue(getShippingValue()));
+          if (recheck) { renderCartPage(); var bm = document.querySelector("[data-order-block-msg]"); if (bm) bm.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
 
           // Abrimos la pestaña YA, de forma síncrona con el clic — así el
           // navegador nunca la bloquea. OJO: sin "noopener" aquí, porque
@@ -1443,6 +1494,7 @@
     if (shipping.zone === "") return "zone";
     var name = getField(NAME_KEY);
     var street = getField(STREET_KEY);
+    if (getDeliveryMode() === "delivery" && postalProblem()) return "zone";
     if (!name.trim()) return "contact";
     if (getDeliveryMode() === "delivery" && !street.trim()) return "contact";
     if (!isCurrentlyOpenForOrder()) return "hours";
@@ -1462,7 +1514,7 @@
           var reason = getOrderBlockReason(shipping);
           var target = null;
           if (reason === "zone") {
-            target = document.querySelector("[data-shipping-select]");
+            target = document.getElementById("postalCode");
             if (target) target.classList.add("is-required");
           } else if (reason === "contact") {
             var name = getField(NAME_KEY);
@@ -1483,7 +1535,7 @@
   function enableOrderBtn(btn) {
     btn.classList.remove("is-disabled");
     btn.removeAttribute("aria-disabled");
-    var select = document.querySelector("[data-shipping-select]");
+    var select = document.getElementById("postalCode");
     if (select) select.classList.remove("is-required");
   }
 
