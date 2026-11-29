@@ -460,7 +460,7 @@
     var raw = getField(POSTAL_KEY).replace(/\s/g, "");
     if (typeof FRY_zonaPorCP !== "function") return "No hemos podido cargar las zonas de reparto. Recarga la página e inténtalo otra vez.";
     if (raw === "") return "Falta el código postal. Escríbelo en el campo «Código postal de entrega» (5 cifras) para calcular el envío y poder pedir.";
-    if (!/^\d+$/.test(raw)) return "El código postal solo lleva números (por ejemplo 28021). Revisa el campo «Código postal de entrega».";
+    if (!/^\d+$/.test(raw)) return "El código postal solo lleva números. Revisa el campo «Código postal de entrega».";
     if (raw.length !== 5) return "El código postal tiene que tener 5 cifras y has puesto " + raw.length + ". Revisa el campo «Código postal de entrega».";
     if (!FRY_zonaPorCP(raw)) return "Ese código postal no existe. Revisa el campo «Código postal de entrega».";
     return "";
