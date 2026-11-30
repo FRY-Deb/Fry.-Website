@@ -46,7 +46,7 @@
   #adminPanel { display: none; }
   .admin-wrap { max-width: 760px; }
   .admin-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px; margin: 0 0 24px; border-bottom: 1px solid var(--line);
-    position: sticky; top: var(--nav-h); background: var(--bg); z-index: 5; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    position: sticky; top: 0; background: var(--bg); z-index: 5; margin-left: -4px; margin-right: -4px; padding-left: 4px; padding-right: 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
   .admin-tabs::-webkit-scrollbar { display: none; }
   .admin-tab { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 999px;
     font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cream-2); white-space: nowrap; cursor: pointer; }
@@ -61,6 +61,13 @@
   .admin-stat b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.15; }
   .admin-stat span { display: block; line-height: 1.4; margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cream-mute); }
   .admin-stat.is-alert b { color: var(--red); }
+  .client-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .client-info { min-width: 0; }
+  .client-name { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+  .client-contact { display: block; font-size: 13px; color: var(--cream-mute); overflow-wrap: anywhere; }
+  .client-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .client-pts { font-size: 15px; margin-right: 4px; white-space: nowrap; }
+  @media (max-width: 640px) { .client-row { grid-template-columns: 1fr; } .client-actions { justify-content: flex-start; } }
   .admin-search { width: 100%; background: var(--bg-2); color: var(--cream); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; font-family: var(--sans); font-size: 16px; margin-bottom: 8px; }
   .admin-search:focus { outline: none; border-color: var(--red); }
   @media (max-width: 560px) { .admin-summary { grid-template-columns: 1fr 1fr; } }
@@ -223,7 +230,7 @@
         </div>
         <div class="co-card" style="margin:0 0 18px;">
           <h3 style="font-family:var(--display); font-weight:400; font-size:20px; text-transform:uppercase; margin-bottom:6px;">Avisar a clientes anteriores</h3>
-          <p style="color:var(--cream-mute); font-size:13px; margin-bottom:14px;">Un correo único a los clientes con cuenta que ya han pedido y no han elegido nada sobre las novedades: les cuenta que ahora pueden recibirlas y les da el enlace para darse de baja. Al enviarlo, quedan apuntados a la lista (si no quieren, se dan de baja ellos). Los clientes que pidieron sin cuenta no tienen email y no entran.</p>
+          <p style="color:var(--cream-mute); font-size:13px; margin-bottom:14px;">Un correo único a los clientes con cuenta que ya han pedido (tienen pedidos o puntos) y no han elegido nada sobre las novedades: les cuenta que ahora pueden recibirlas y les da el enlace para darse de baja. Al enviarlo, quedan apuntados a la lista (si no quieren, se dan de baja ellos). Los clientes que pidieron sin cuenta no tienen email y no entran.</p>
           <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
             <button type="button" id="legacyBtn" class="admin-logout" disabled>Avisar a clientes anteriores</button>
             <span id="legacyMsg" style="color:var(--cream-mute); font-size:13px;"></span>
@@ -972,8 +979,10 @@
     Promise.all([
       db.ref("users").once("value"),
       loadAllOrders(),
-      db.ref("unsubscribed").once("value").catch(function () { return { val: function () { return null; } }; })
+      db.ref("unsubscribed").once("value").catch(function () { return { val: function () { return null; } }; }),
+      db.ref("points").once("value").catch(function () { return { val: function () { return null; } }; })
     ]).then(function (res) {
+      var pointsAll = res[3].val() || {};
       var users = res[0].val() || {};
       var orders = res[1];
       var bajas = res[2].val() || {};
@@ -1001,13 +1010,14 @@
         var d = o.data || {};
         if (d.marketingOptIn === true) add(d.marketingEmail || d.customerEmail, d.customerName, d.uid ? "Carrito (con cuenta)" : "Carrito (invitado)", d.timestamp);
       });
-      // clientes anteriores: con cuenta, con algún pedido, sin decisión sobre novedades y sin baja
+      // clientes anteriores: con cuenta, con pedido o puntos, sin decisión sobre novedades y sin baja
       var orderUids = {};
       orders.forEach(function (o) { if (o.data && o.data.uid) orderUids[o.data.uid] = true; });
       legacyList = Object.keys(users).filter(function (uid) {
         var u = users[uid] || {};
         var em = String(u.email || "").toLowerCase();
-        return orderUids[uid] && em && !u.marketing && !(em in optedOut) && FRY_RANKING_EXCLUDE.indexOf(em) === -1;
+        var hist = pointsAll[uid] && pointsAll[uid].log && Object.keys(pointsAll[uid].log).length > 0;
+        return (orderUids[uid] || hist) && em && !u.marketing && !(em in optedOut) && FRY_RANKING_EXCLUDE.indexOf(em) === -1;
       }).map(function (uid) { return { uid: uid, email: users[uid].email, name: users[uid].name || "" }; });
       var lb = document.getElementById("legacyBtn");
       if (lb) {
@@ -1126,11 +1136,12 @@
         return { uid: uid, u: users[uid], bal: bal };
       }).sort(function (x, y) { return y.bal - x.bal; });
       el.innerHTML = rows.map(function (r) {
-        return '<div class="admin-item" style="gap:12px; flex-wrap:wrap;">' +
-          '<span class="admin-item-name">' + esc(r.u.name) + ' · ' + esc(r.u.email) + ' · ' + esc(r.u.phone) + '</span>' +
-          '<span><strong>' + FRY_formatPoints(r.bal) + '</strong> pts ' +
-          '<button type="button" class="admin-logout" style="padding:4px 10px;" data-adjust="' + esc(r.uid) + '">Ajustar</button> ' +
-          '<button type="button" class="admin-logout" style="padding:4px 10px;" data-rankopt="' + esc(r.uid) + '">Ranking: ' + (r.u.rankingOptIn === true ? 'SÍ (quitar)' : 'NO (añadir)') + '</button></span>' +
+        return '<div class="admin-item client-row">' +
+          '<span class="client-info"><span class="client-name">' + esc(r.u.name) + '</span>' +
+          '<span class="client-contact">' + esc(r.u.email) + (r.u.phone ? ' · ' + esc(r.u.phone) : '') + '</span></span>' +
+          '<span class="client-actions"><span class="client-pts"><strong>' + FRY_formatPoints(r.bal) + '</strong> pts</span>' +
+          '<button type="button" class="admin-logout" style="padding:6px 12px;" data-adjust="' + esc(r.uid) + '">Ajustar</button>' +
+          '<button type="button" class="admin-logout" style="padding:6px 12px;" data-rankopt="' + esc(r.uid) + '">Ranking: ' + (r.u.rankingOptIn === true ? 'SÍ (quitar)' : 'NO (añadir)') + '</button></span>' +
         '</div>';
       }).join("");
       applyClientFilter();
