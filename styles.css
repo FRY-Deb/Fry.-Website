@@ -557,6 +557,9 @@ ul { list-style: none; padding: 0; }
 }
 .fry-intro-dot {
   position: absolute;
+  left: 50%;
+  top: 50%;
+  margin: -7px 0 0 -7px;
   width: 14px;
   height: 14px;
   border-radius: 50%;

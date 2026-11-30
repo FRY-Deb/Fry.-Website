@@ -186,76 +186,51 @@
 
 
     /* ---------------------------------------------------------
-       POSICIÓN DEL PUNTO FINAL DEL LOGO
+       PUNTO DE LA INTRO -> PUNTO REAL DEL LOGO
 
-       Calculamos dónde está realmente el punto de "FRY." para
-       que el punto de la intro encoja justo AHÍ (sin viajar
-       por la pantalla, solo aparece en su sitio y se hace
-       pequeño en el mismo punto).
+       El punto grande encoge y aterriza EXACTAMENTE sobre el punto
+       real de "FRY.". En vez de calcular el destino una sola vez,
+       lo volvemos a medir en cada fotograma: así coincide aunque el
+       layout cambie (barra de scroll, fuentes, tamaño de ventana)
+       y sigue pegado al punto real mientras se desvanece la pantalla
+       negra. Termina con el mismo tamaño que el punto real.
        --------------------------------------------------------- */
 
-    const dotRect =
-      document.querySelector(
-        ".hero-title .dot"
-      )?.getBoundingClientRect();
+    const realDot = document.querySelector(".hero-title .dot");
+    const DOT_BASE = 14;        // tamaño CSS del punto de la intro (px)
+    const START_SCALE = 12;
+    const DURATION = 600;
 
-    let targetX = 0;
-    let targetY = 0;
-
-    if (dotRect) {
-
-      const targetCenterX =
-        dotRect.left +
-        dotRect.width / 2;
-
-      const targetCenterY =
-        dotRect.top +
-        dotRect.height / 2;
-
-      const screenCenterX =
-        window.innerWidth / 2;
-
-      const screenCenterY =
-        window.innerHeight / 2;
-
-      targetX =
-        targetCenterX -
-        screenCenterX;
-
-      targetY =
-        targetCenterY -
-        screenCenterY;
-
+    function dotTarget() {
+      const r = realDot.getBoundingClientRect();
+      const o = intro.getBoundingClientRect();
+      return {
+        dx: (r.left + r.width / 2) - (o.left + o.width / 2),
+        dy: (r.top + r.height / 2) - (o.top + o.height / 2),
+        scale: r.width / DOT_BASE
+      };
     }
 
-
-    /* ---------------------------------------------------------
-       ANIMACIÓN DEL PUNTO — aparece ya en el sitio del punto
-       final y solo encoge ahí, sin desplazarse.
-       --------------------------------------------------------- */
-
     introDot.style.opacity = "1";
+    const dotStart = performance.now();
 
-    introDot.animate(
+    function easeOut(x) {
+      return 1 - Math.pow(1 - x, 4);
+    }
 
-      [
-        {
-          transform:
-            "translate3d(0,0,0) scale(12)"
-        },
-        {
-          transform:
-            `translate3d(${targetX}px, ${targetY}px, 0) scale(1)`
-        }
-      ],
-
-      {
-        duration: 600,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "forwards"
+    function dotFrame(now) {
+      const p = Math.min(1, (now - dotStart) / DURATION);
+      const e = easeOut(p);
+      const tg = realDot ? dotTarget() : { dx: 0, dy: 0, scale: 1 };
+      const s = START_SCALE + (tg.scale - START_SCALE) * e;
+      introDot.style.transform =
+        "translate3d(" + (tg.dx * e) + "px," + (tg.dy * e) + "px,0) scale(" + s + ")";
+      // seguimos pegados al punto real hasta que la pantalla negra desaparece
+      if (p < 1 || (getComputedStyle(intro).visibility !== "hidden" && now - dotStart < 8000)) {
+        requestAnimationFrame(dotFrame);
       }
-
-    );
+    }
+    requestAnimationFrame(dotFrame);
 
 
     /* ---------------------------------------------------------
