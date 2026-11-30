@@ -161,6 +161,17 @@
         <div id="adminClients"></div>
       </div>
 
+      <div class="admin-category" id="adminMarketingSection">
+        <h2 class="admin-category-title">Suscriptores de novedades y ofertas <span id="mktCount" style="color:var(--red);"></span></h2>
+        <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Personas que han marcado la casilla para recibir novedades y ofertas por email (en un pedido, al registrarse o desde su cuenta). Si alguien la quita después, desaparece de aquí. Los pedidos borrados se llevan los suscriptores que no tienen cuenta: copia la lista antes de borrar.</p>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
+          <button type="button" id="mktCopyBtn" class="admin-logout">Copiar todos los emails</button>
+          <button type="button" id="mktReloadBtn" class="admin-logout">Actualizar</button>
+          <span id="mktMsg" style="color:var(--cream-mute); font-size:13px;"></span>
+        </div>
+        <div id="adminMarketing"></div>
+      </div>
+
       <div class="admin-category" id="adminHoursSection">
         <h2 class="admin-category-title">Horario de apertura</h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Si un cliente intenta pedir "lo antes posible" fuera de estas horas, la web le avisa y le sugiere programar el pedido para más tarde.</p>
@@ -263,6 +274,7 @@
       buildPanel();
       loadOrders();
       loadClients();
+      loadMarketing();
       syncRankingAll().catch(function () {});
       buildHoursPanel();
     } else if (user) {
@@ -832,6 +844,60 @@
       });
     }).catch(function () { fail("No se ha podido guardar la modificación. Revisa la conexión y vuelve a intentarlo."); });
   }
+
+  // ---- Suscriptores de novedades y ofertas (cuentas + pedidos de invitados) ----
+  var mktEmails = [];
+  function loadMarketing() {
+    var el = document.getElementById("adminMarketing");
+    if (!el) return;
+    Promise.all([db.ref("users").once("value"), loadAllOrders()]).then(function (res) {
+      var users = res[0].val() || {};
+      var orders = res[1];
+      var map = {};     // email en minúsculas -> {name, email, source, ts}
+      var optedOut = {}; // email -> ts de la baja
+      function add(email, name, source, ts) {
+        email = String(email || "").trim();
+        if (!email) return;
+        var k = email.toLowerCase();
+        if (!map[k] || (ts || 0) > (map[k].ts || 0)) map[k] = { name: name || (map[k] && map[k].name) || "", email: email, source: source, ts: ts || 0 };
+      }
+      Object.keys(users).forEach(function (uid) {
+        var u = users[uid] || {}, m = u.marketing;
+        if (!m) return;
+        var mail = m.email || u.email;
+        if (m.optIn === true) add(mail, u.name, m.source === "registro" ? "Registro" : m.source === "cuenta" ? "Cuenta" : "Carrito (con cuenta)", m.ts);
+        else if (mail) optedOut[String(mail).toLowerCase()] = m.ts || 0;
+      });
+      orders.forEach(function (o) {
+        var d = o.data || {};
+        if (d.marketingOptIn === true) add(d.marketingEmail || d.customerEmail, d.customerName, d.uid ? "Carrito (con cuenta)" : "Carrito (invitado)", d.timestamp);
+      });
+      var list = Object.keys(map).filter(function (k) { return !(k in optedOut) || optedOut[k] < (map[k].ts || 0); })
+        .map(function (k) { return map[k]; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      mktEmails = list.map(function (r) { return r.email; });
+      document.getElementById("mktCount").textContent = "(" + list.length + ")";
+      if (!list.length) { el.innerHTML = '<p class="admin-orders-empty">Todavía nadie ha marcado la casilla de novedades.</p>'; return; }
+      el.innerHTML = list.map(function (r) {
+        var f = r.ts ? new Date(r.ts).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
+        return '<div class="admin-item" style="gap:12px; flex-wrap:wrap;">' +
+          '<span class="admin-item-name">' + esc(r.name || "(sin nombre)") + ' · ' + esc(r.email) + '</span>' +
+          '<span style="color:var(--cream-mute); font-size:13px;">' + esc(r.source) + (f ? ' · ' + f : '') + '</span></div>';
+      }).join("");
+    }).catch(function () {
+      el.innerHTML = '<p class="admin-orders-empty">No se han podido cargar los suscriptores (revisa las reglas de Firebase).</p>';
+    });
+  }
+  (function () {
+    var copy = document.getElementById("mktCopyBtn"), reload = document.getElementById("mktReloadBtn"), msg = document.getElementById("mktMsg");
+    if (reload) reload.addEventListener("click", loadMarketing);
+    if (copy) copy.addEventListener("click", function () {
+      if (!mktEmails.length) { msg.textContent = "No hay emails que copiar."; return; }
+      var txt = mktEmails.join(", ");
+      function ok() { msg.textContent = "Copiados " + mktEmails.length + " emails."; }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok).catch(function () { window.prompt("Copia los emails:", txt); });
+      else window.prompt("Copia los emails:", txt);
+    });
+  })();
 
   function loadClients() {
     var el = document.getElementById("adminClients");

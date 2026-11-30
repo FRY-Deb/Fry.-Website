@@ -15,6 +15,9 @@
   var FLOOR_KEY = "fryFloor";
   var ACCESS_NOTES_KEY = "fryAccessNotes";
   var HOW_FOUND_KEY = "fryHowFound";
+  var MKT_KEY = "fryMarketing";
+  var MKT_EMAIL_KEY = "fryMktEmail";
+  var SAVE_KEY = "frySaveData";
   var LAST_ORDER_KEY = "fryLastOrder";
   var WHATSAPP_NUMBER = "34669765785"; // debe coincidir con lib/manifest.js
   var DEFAULT_SHIPPING = ""; // "" = todavía no hay un código postal válido (obligatorio antes de pedir)
@@ -230,6 +233,7 @@
         if (authUser) {
           firebase.database().ref("users/" + authUser.uid).once("value").then(function (s) {
             userProfile = s.val();
+            applyProfileDefaults();
             renderCartPage();
           }).catch(function () {});
           pointsLogRef = firebase.database().ref("points/" + authUser.uid + "/log");
@@ -616,6 +620,65 @@
         refreshOrderButtonState();
       });
     }
+  }
+
+  // --- novedades por email y datos guardados (casillas del carrito) ---
+  function isEmailOk(e) {
+    return /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e) && !/\.(con|cmo|ocm|vom)$/i.test(e) && !/@(gmial|gmai|hotmial|hotmal|outlok|yaho)\./i.test(e);
+  }
+  function marketingChecked() { return getField(MKT_KEY) === "1"; }
+  function marketingEmailValue() { return getField(MKT_EMAIL_KEY).trim(); }
+  function marketingProblem() {
+    if (!marketingChecked()) return "";
+    var e = marketingEmailValue();
+    if (!e) return "Has marcado recibir novedades: escribe tu email en el campo «Tu email» o desmarca la casilla.";
+    if (!isEmailOk(e)) return "El email de «Tu email» no parece válido. Revísalo o desmarca la casilla de novedades.";
+    return "";
+  }
+
+  // Con la cuenta iniciada: rellena los datos guardados (solo huecos vacíos) y el estado de las casillas.
+  function applyProfileDefaults() {
+    if (!authUser || !userProfile) return;
+    var s = userProfile.saved;
+    if (s) {
+      [[NAME_KEY, s.name, "customerName"], [STREET_KEY, s.street, "streetAddress"], [FLOOR_KEY, s.floor, "floorDoor"],
+       [ACCESS_NOTES_KEY, s.accessNotes, "accessNotes"], [POSTAL_KEY, s.postalCode, "postalCode"]].forEach(function (r) {
+        if (r[1] && !getField(r[0])) {
+          saveField(r[0], r[1]);
+          var el = document.getElementById(r[2]);
+          if (el) el.value = r[1];
+        }
+      });
+      saveField(SAVE_KEY, "1");
+    }
+    var m = userProfile.marketing;
+    if (m && m.optIn === true) {
+      saveField(MKT_KEY, "1");
+      if (m.email && !getField(MKT_EMAIL_KEY)) saveField(MKT_EMAIL_KEY, m.email);
+    }
+    if (!getField(MKT_EMAIL_KEY) && authUser.email) saveField(MKT_EMAIL_KEY, authUser.email);
+  }
+
+  // Al hacer el pedido con cuenta: guarda (o borra) los datos y el consentimiento de novedades en su perfil.
+  function persistAccountPrefs() {
+    if (!authUser || !ensureFirebaseInitialized()) return;
+    try {
+      var ts = firebase.database.ServerValue.TIMESTAMP;
+      var up = {};
+      var prev = userProfile && userProfile.marketing && userProfile.marketing.optIn === true;
+      if (marketingChecked()) {
+        up.marketing = { optIn: true, email: marketingEmailValue() || authUser.email || "", ts: ts, source: "carrito" };
+      } else if (prev) {
+        up.marketing = { optIn: false, email: userProfile.marketing.email || authUser.email || "", ts: ts, source: "carrito" };
+      }
+      if (getField(SAVE_KEY) === "1") {
+        up.saved = { name: getField(NAME_KEY), street: getField(STREET_KEY), floor: getField(FLOOR_KEY),
+                     postalCode: getField(POSTAL_KEY), accessNotes: getField(ACCESS_NOTES_KEY), ts: ts };
+      } else if (userProfile && userProfile.saved) {
+        up.saved = null;
+      }
+      if (Object.keys(up).length) firebase.database().ref("users/" + authUser.uid).update(up).catch(function () {});
+    } catch (e) { /* el pedido sigue igualmente */ }
   }
 
   // --- repetir último pedido ---
@@ -1032,6 +1095,10 @@
         ? firebase.database.ServerValue.TIMESTAMP
         : Date.now()
     };
+    if (marketingChecked() && isEmailOk(marketingEmailValue())) {
+      data.marketingOptIn = true;
+      data.marketingEmail = marketingEmailValue();
+    }
     if (authUser) {
       data.uid = authUser.uid;
       data.customerEmail = authUser.email || "";
@@ -1063,6 +1130,7 @@
   }
 
   function saveOrderAndProceed(callback) {
+    persistAccountPrefs();
     var finished = false;
     function done(code) {
       if (finished) return;
@@ -1207,6 +1275,46 @@
     bindPersistedField("streetAddress", STREET_KEY);
     bindPersistedField("floorDoor", FLOOR_KEY);
     bindPersistedField("accessNotes", ACCESS_NOTES_KEY);
+
+    // --- casillas: novedades por email y guardar mis datos ---
+    var mktBox = document.getElementById("marketingOptIn");
+    var mktEmail = document.getElementById("marketingEmail");
+    var mktWrap = document.querySelector("[data-marketing-email]");
+    if (mktBox) {
+      if (!mktBox.dataset.bound) {
+        mktBox.dataset.bound = "1";
+        mktBox.addEventListener("change", function () {
+          saveField(MKT_KEY, this.checked ? "1" : "0");
+          renderCartPage();
+          if (this.checked) { var me = document.getElementById("marketingEmail"); if (me && !me.value) me.focus(); }
+        });
+      }
+      mktBox.checked = marketingChecked();
+      if (mktWrap) mktWrap.hidden = !mktBox.checked;
+    }
+    if (mktEmail) {
+      if (!mktEmail.dataset.bound) {
+        mktEmail.dataset.bound = "1";
+        mktEmail.addEventListener("input", function () {
+          saveField(MKT_EMAIL_KEY, mktEmail.value);
+          refreshOrderButtonState();
+        });
+      }
+      if (document.activeElement !== mktEmail) mktEmail.value = getField(MKT_EMAIL_KEY);
+    }
+    var saveBox = document.getElementById("saveDataOptIn");
+    var saveNote = document.querySelector("[data-save-note]");
+    if (saveBox) {
+      if (!saveBox.dataset.bound) {
+        saveBox.dataset.bound = "1";
+        saveBox.addEventListener("change", function () { saveField(SAVE_KEY, this.checked ? "1" : "0"); });
+      }
+      saveBox.disabled = !authUser;
+      saveBox.checked = !!authUser && getField(SAVE_KEY) === "1";
+      if (saveNote) saveNote.innerHTML = authUser
+        ? "Se guardan en tu cuenta y se rellenarán solos cuando entres con ella."
+        : '<a href="cuenta.html">Inicia sesión</a> para guardar tus datos y que se rellenen solos la próxima vez.';
+    }
 
     var howFoundSelect = document.getElementById("howFound");
     if (howFoundSelect) {
@@ -1427,6 +1535,9 @@
           : noName ? "Falta tu nombre: escríbelo en «Tus datos»."
           : "Falta tu calle y número: escríbelos en «Tus datos» para poder enviarte el pedido.";
         blockMsgEl.style.display = "block";
+      } else if (blockReason === "marketing") {
+        blockMsgEl.textContent = marketingProblem();
+        blockMsgEl.style.display = "block";
       } else if (blockReason === "paused") {
         blockMsgEl.textContent = "Hoy ya no aceptamos más pedidos: nos hemos quedado sin producto. ¡Mañana volvemos!";
         blockMsgEl.style.display = "block";
@@ -1495,6 +1606,7 @@
     if (getDeliveryMode() === "delivery" && postalProblem()) return "zone";
     if (!name.trim()) return "contact";
     if (getDeliveryMode() === "delivery" && !street.trim()) return "contact";
+    if (marketingProblem()) return "marketing";
     if (!isCurrentlyOpenForOrder()) return "hours";
     return null;
   }
@@ -1517,6 +1629,8 @@
           } else if (reason === "contact") {
             var name = getField(NAME_KEY);
             target = document.getElementById(!name.trim() ? "customerName" : "streetAddress");
+          } else if (reason === "marketing") {
+            target = document.getElementById("marketingEmail");
           }
           if (target) {
             target.focus();

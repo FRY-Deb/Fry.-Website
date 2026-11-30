@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin />
 <link rel="preload" as="font" href="assets/fonts/Inter-Variable.woff2" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="styles.css?v=20261130" />
+<link rel="stylesheet" href="styles.css?v=20261201b" />
 </head>
 <body>
 <a class="skip-link" href="#main">Saltar al contenido</a>
@@ -60,120 +60,151 @@
     <div data-cart-items></div>
 
     <div data-cart-summary class="cart-summary" style="display:none;">
+     <div class="co">
 
-      <div class="cart-extra-field">
-        <span class="cart-shipping-label">¿Cómo lo quieres?</span>
-        <div class="cart-schedule-options">
-          <label><input type="radio" name="deliveryMode" value="delivery" checked data-mode-radio> A domicilio</label>
-          <label><input type="radio" name="deliveryMode" value="pickup" data-mode-radio> Recoger en el local</label>
-        </div>
-      </div>
+      <div class="co-form">
 
-      <div class="cart-extra-field">
-        <span class="cart-shipping-label">Tus datos</span>
-        <div class="cart-contact-grid">
-          <div class="field-inline">
-            <label for="customerName">Nombre</label>
-            <input type="text" id="customerName" placeholder="Tu nombre" />
+        <section class="co-card">
+          <h2 class="co-title"><span class="co-step">1</span>¿Cómo lo quieres?</h2>
+          <div class="co-seg">
+            <label class="co-seg-opt"><input type="radio" name="deliveryMode" value="delivery" checked data-mode-radio><span><strong>A domicilio</strong><small>Te lo llevamos</small></span></label>
+            <label class="co-seg-opt"><input type="radio" name="deliveryMode" value="pickup" data-mode-radio><span><strong>Recoger</strong><small>En el local, sin envío</small></span></label>
           </div>
-          <div class="field-inline field-street-cp" data-delivery-only>
-            <div class="field-street">
+        </section>
+
+        <section class="co-card">
+          <h2 class="co-title"><span class="co-step">2</span>Tus datos</h2>
+          <div class="co-grid">
+            <div class="co-field co-span">
+              <label for="customerName">Nombre</label>
+              <input type="text" id="customerName" placeholder="Tu nombre" autocomplete="name" />
+            </div>
+            <div class="co-field co-street" data-delivery-only>
               <label for="streetAddress">Calle y número</label>
-              <input type="text" id="streetAddress" placeholder="Calle y número" />
+              <input type="text" id="streetAddress" placeholder="Calle y número" autocomplete="address-line1" />
             </div>
-            <div class="field-cp">
+            <div class="co-field co-cp" data-delivery-only>
               <label for="postalCode">Cód. postal</label>
-              <input type="text" id="postalCode" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="Cód. postal" data-postal-input />
+              <input type="text" id="postalCode" inputmode="numeric" autocomplete="postal-code" maxlength="5" placeholder="28021" data-postal-input />
+            </div>
+            <div class="co-field" data-delivery-only>
+              <label for="floorDoor">Piso y puerta</label>
+              <input type="text" id="floorDoor" placeholder="Ej: 3º B" autocomplete="address-line2" />
+            </div>
+            <div class="co-field" data-delivery-only>
+              <label for="accessNotes">Indicaciones de acceso</label>
+              <input type="text" id="accessNotes" placeholder="Portal, timbre, código…" />
             </div>
           </div>
-          <div class="field-inline" data-delivery-only>
-            <label for="floorDoor">Piso / Puerta (opcional)</label>
-            <input type="text" id="floorDoor" placeholder="Piso y puerta" />
+          <p class="cart-postal-status" data-postal-status aria-live="polite" data-delivery-only></p>
+          <p class="cart-shipping-hint" data-shipping-hint style="display:none;">Fuera de nuestro radio habitual de reparto — te confirmamos el envío por WhatsApp antes de cerrar el pedido.</p>
+          <p class="admin-status" id="orderBlockMsg" data-order-block-msg style="display:none; color:var(--red); margin-top:10px;"></p>
+        </section>
+
+        <section class="co-card">
+          <h2 class="co-title"><span class="co-step">3</span>Programa tu pedido</h2>
+          <div class="co-time" data-delivery-only>
+            <span class="co-time-label">Entrega estimada</span>
+            <span class="cart-time-estimate" data-time-estimate>Escribe tu código postal para verlo</span>
           </div>
-          <div class="field-inline" data-delivery-only>
-            <label for="accessNotes">Notas de acceso (opcional)</label>
-            <input type="text" id="accessNotes" placeholder="Instrucciones de acceso" />
+          <div class="co-grid">
+            <div class="co-field">
+              <span class="co-label">¿Cuándo lo quieres?</span>
+              <div class="co-seg co-seg-sm">
+                <label class="co-seg-opt"><input type="radio" name="scheduleType" value="now" checked data-schedule-radio><span><strong>Lo antes posible</strong></span></label>
+                <label class="co-seg-opt"><input type="radio" name="scheduleType" value="later" data-schedule-radio><span><strong>Programar</strong></span></label>
+              </div>
+              <input type="time" class="cart-schedule-time" data-schedule-time style="display:none;" />
+            </div>
+            <div class="co-field">
+              <label for="paymentMethod">Método de pago</label>
+              <select id="paymentMethod" data-payment-select>
+                <option value="Efectivo">Efectivo al recibir</option>
+                <option value="Bizum">Bizum</option>
+              </select>
+            </div>
           </div>
+        </section>
+
+        <section class="co-card">
+          <h2 class="co-title"><span class="co-step">4</span>Extras <small>opcional</small></h2>
+          <div class="co-grid">
+            <div class="co-field co-span">
+              <label for="orderNotes">Notas del pedido</label>
+              <textarea id="orderNotes" rows="2" placeholder="Ej: sin cebolla, alergia a los frutos secos…"></textarea>
+            </div>
+            <div class="co-field">
+              <label for="discountCode">Código de descuento</label>
+              <div class="cart-discount-row">
+                <input type="text" id="discountCode" data-discount-input placeholder="Tu código" />
+                <button type="button" class="cart-discount-btn" data-discount-apply>Aplicar</button>
+              </div>
+              <p class="cart-discount-msg" data-discount-msg></p>
+            </div>
+            <div class="co-field">
+              <label for="howFound">¿Cómo nos conociste?</label>
+              <select id="howFound">
+                <option value="">— Prefiero no decirlo —</option>
+              </select>
+            </div>
+            <div class="co-field co-span">
+              <span class="co-label">Puntos FRY.</span>
+              <div class="cart-points" data-points-box></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="co-card co-checks">
+          <label class="co-check">
+            <input type="checkbox" id="marketingOptIn" data-marketing-box />
+            <span><strong>Entérate de novedades y ofertas antes que el resto</strong><small>Marca la casilla y te las enviamos por email. Puedes darte de baja cuando quieras.</small></span>
+          </label>
+          <div class="co-field co-marketing-email" data-marketing-email hidden>
+            <label for="marketingEmail">Tu email</label>
+            <input type="text" id="marketingEmail" inputmode="email" autocomplete="email" placeholder="nombre@email.com" />
+          </div>
+          <label class="co-check">
+            <input type="checkbox" id="saveDataOptIn" data-save-box />
+            <span><strong>Guardar mis datos para próximas compras</strong><small data-save-note>Con tu cuenta iniciada, tu nombre y dirección se rellenarán solos.</small></span>
+          </label>
+          <p class="co-legal">Tratamos tus datos para gestionar el pedido y, solo si lo marcas, para enviarte novedades. Más información en la <a href="privacidad.html">Política de Privacidad</a>.</p>
+        </section>
+
+      </div>
+
+      <aside class="co-side">
+        <div class="co-sum">
+          <h2 class="co-title co-title-sum">Tu pedido</h2>
+          <div class="cart-total-row cart-total-row-sub">
+            <span class="cart-total-label cart-total-label-sub">Subtotal</span>
+            <span class="cart-total-sub" data-cart-subtotal>0,00</span>
+          </div>
+          <div class="cart-total-row cart-total-row-sub" data-reward-row style="display:none;">
+            <span class="cart-total-label cart-total-label-sub" data-reward-label>Canje de puntos</span>
+            <span class="cart-total-sub" data-cart-reward>-0,00</span>
+          </div>
+          <div class="cart-total-row cart-total-row-sub" data-discount-row style="display:none;">
+            <span class="cart-total-label cart-total-label-sub" data-discount-label>Descuento</span>
+            <span class="cart-total-sub" data-cart-discount>-0,00</span>
+          </div>
+          <div class="cart-total-row cart-total-row-sub">
+            <span class="cart-total-label cart-total-label-sub">Envío</span>
+            <span class="cart-total-sub" data-cart-shipping-cost>0,00</span>
+          </div>
+          <div class="cart-total-row cart-total-row-sub" data-points-earn-row style="display:none;">
+            <span class="cart-total-label cart-total-label-sub">Puntos que ganas con este pedido</span>
+            <span class="cart-total-sub" data-cart-points-earn style="color:#4caf50; font-weight:700;">+0</span>
+          </div>
+          <div class="cart-total-row co-total">
+            <span class="cart-total-label">Total</span>
+            <span class="cart-total-value" data-cart-total>0,00</span>
+          </div>
+          <a class="btn btn-primary" data-cart-order-btn href="#" target="_blank" rel="noopener">Hacer pedido por WhatsApp</a>
+          <p class="cart-order-note">Se abrirá WhatsApp con tu pedido ya escrito, listo para enviar.</p>
         </div>
-        <p class="cart-postal-status" data-postal-status aria-live="polite" data-delivery-only></p>
-        <p class="cart-shipping-hint" data-shipping-hint style="display:none;">Fuera de nuestro radio habitual de reparto — te confirmamos el envío por WhatsApp antes de cerrar el pedido.</p>
-        <p class="admin-status" id="orderBlockMsg" data-order-block-msg style="display:none; color:var(--red); margin-top:10px;"></p>
-      </div>
+      </aside>
 
-      <div class="cart-extra-field">
-        <label for="orderNotes" class="cart-shipping-label">Notas del pedido (opcional)</label>
-        <textarea id="orderNotes" rows="2" placeholder="Ej: sin cebolla, alergia a los frutos secos…" style="width:100%; background:var(--bg-2); color:var(--cream); border:1px solid var(--line-strong); padding:10px 12px; font-family:var(--sans); font-size:14px; resize:vertical;"></textarea>
-      </div>
-
-      <div class="cart-extra-field">
-        <label for="howFound" class="cart-shipping-label">¿Cómo nos conociste? (opcional)</label>
-        <select id="howFound">
-          <option value="">— Prefiero no decirlo —</option>
-        </select>
-      </div>
-
-      <div class="cart-extra-field" data-delivery-only>
-        <span class="cart-shipping-label">Tiempo estimado de entrega</span>
-        <p class="cart-time-estimate" data-time-estimate>Escribe tu código postal para verlo</p>
-      </div>
-
-      <div class="cart-extra-field">
-        <span class="cart-shipping-label">¿Cuándo lo quieres?</span>
-        <div class="cart-schedule-options">
-          <label><input type="radio" name="scheduleType" value="now" checked data-schedule-radio> Lo antes posible</label>
-          <label><input type="radio" name="scheduleType" value="later" data-schedule-radio> Programar para más tarde</label>
-        </div>
-        <input type="time" class="cart-schedule-time" data-schedule-time style="display:none;" />
-      </div>
-
-      <div class="cart-extra-field">
-        <label for="paymentMethod" class="cart-shipping-label">Método de pago</label>
-        <select id="paymentMethod" data-payment-select>
-          <option value="Efectivo">Efectivo al recibir</option>
-          <option value="Bizum">Bizum</option>
-        </select>
-      </div>
-
-      <div class="cart-extra-field">
-        <span class="cart-shipping-label">Puntos FRY.</span>
-        <div class="cart-points" data-points-box></div>
-      </div>
-
-      <div class="cart-extra-field">
-        <label for="discountCode" class="cart-shipping-label">Código de descuento</label>
-        <div class="cart-discount-row">
-          <input type="text" id="discountCode" data-discount-input placeholder="Escribe tu código" />
-          <button type="button" class="cart-discount-btn" data-discount-apply>Aplicar</button>
-        </div>
-        <p class="cart-discount-msg" data-discount-msg></p>
-      </div>
-
-      <div class="cart-total-row cart-total-row-sub">
-        <span class="cart-total-label cart-total-label-sub">Subtotal</span>
-        <span class="cart-total-sub" data-cart-subtotal>0,00</span>
-      </div>
-      <div class="cart-total-row cart-total-row-sub" data-reward-row style="display:none;">
-        <span class="cart-total-label cart-total-label-sub" data-reward-label>Canje de puntos</span>
-        <span class="cart-total-sub" data-cart-reward>-0,00</span>
-      </div>
-      <div class="cart-total-row cart-total-row-sub" data-discount-row style="display:none;">
-        <span class="cart-total-label cart-total-label-sub" data-discount-label>Descuento</span>
-        <span class="cart-total-sub" data-cart-discount>-0,00</span>
-      </div>
-      <div class="cart-total-row cart-total-row-sub">
-        <span class="cart-total-label cart-total-label-sub">Envío</span>
-        <span class="cart-total-sub" data-cart-shipping-cost>0,00</span>
-      </div>
-      <div class="cart-total-row cart-total-row-sub" data-points-earn-row style="display:none;">
-        <span class="cart-total-label cart-total-label-sub">Puntos que ganas con este pedido</span>
-        <span class="cart-total-sub" data-cart-points-earn style="color:#4caf50; font-weight:700;">+0</span>
-      </div>
-      <div class="cart-total-row">
-        <span class="cart-total-label">Total</span>
-        <span class="cart-total-value" data-cart-total>0,00</span>
-      </div>
-      <p class="cart-order-note">Al pulsar "Hacer pedido" se abrirá WhatsApp con tu pedido ya escrito, listo para enviar.</p>
-      <a class="btn btn-primary" data-cart-order-btn href="#" target="_blank" rel="noopener">Hacer pedido por WhatsApp</a>
+     </div>
     </div>
 
   </section>
@@ -229,6 +260,6 @@
 <script defer src="blackfriday-config.js?v=20261127"></script>
 <script defer src="zonas-cp.js?v=20261129"></script>
 <script defer src="rewards-config.js?v=20261127b"></script>
-<script defer src="cart.js?v=20261130g"></script>
+<script defer src="cart.js?v=20261201"></script>
 </body>
 </html>
