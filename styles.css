@@ -144,7 +144,7 @@ ul { list-style: none; padding: 0; }
   font-size: 28px;
   letter-spacing: 0.01em;
 }
-.logo-mark .dot { width: 0.16em; height: 0.16em; margin-left: 2px; }
+.logo-mark .dot { width: 0.16em; height: 0.16em; margin-left: 2px; transform: translateY(0.012em); }
 
 .section-num {
   font-family: var(--display);
@@ -350,7 +350,7 @@ ul { list-style: none; padding: 0; }
   line-height: 0.82;
   position: relative; z-index: 1;
 }
-.hero-title .dot { width: 0.16em; height: 0.16em; }
+.hero-title .dot { width: 0.16em; height: 0.16em; transform: translateY(0.012em); } /* apoya en la misma base que las letras */
 .hero-logo-letter {
   display: inline-block;
   will-change: opacity, transform;
