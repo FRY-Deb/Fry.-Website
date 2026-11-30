@@ -168,6 +168,15 @@
       expanded ? close() : open();
     });
     $$("a", panel).forEach(a => a.addEventListener("click", close));
+    // Botón X dentro del panel (el panel tapa el icono de la hamburguesa)
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "nav-mobile-close";
+    x.setAttribute("aria-label", "Cerrar menú");
+    x.innerHTML = "&times;";
+    x.addEventListener("click", close);
+    panel.appendChild(x);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
   }
 
   // (Marquesina: ahora se anima solo con CSS — @keyframes marquee-scroll en styles.css)

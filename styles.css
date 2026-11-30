@@ -1809,3 +1809,15 @@ body.rk-lock { overflow: hidden; }
 .co-marketing-email[hidden] { display: none; }
 .co-legal { font-size: 11px; line-height: 1.5; color: var(--cream-mute); padding-top: 12px; border-top: 1px solid var(--line); }
 .co-legal a { color: var(--cream-2); text-decoration: underline; }
+
+/* Menú móvil: botón X para cerrar */
+.nav-mobile .nav-mobile-close {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 18px); right: 20px;
+  width: 52px; height: 52px; border-radius: 50%;
+  border: 1px solid var(--line-strong); color: var(--cream);
+  display: grid; place-items: center;
+  font-family: var(--sans); font-size: 32px; font-weight: 300; line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-mobile .nav-mobile-close:hover, .nav-mobile .nav-mobile-close:active { background: var(--red); border-color: var(--red); }
+.nav-mobile .nav-mobile-close:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }

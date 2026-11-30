@@ -8,7 +8,7 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin />
 <link rel="preload" as="font" href="assets/fonts/Inter-Variable.woff2" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="styles.css?v=20261129" />
+<link rel="stylesheet" href="styles.css?v=20261201c" />
 <style>
   .admin-wrap { max-width: 640px; margin: 0 auto; padding: 100px 24px 80px; }
   .admin-login {
@@ -168,6 +168,25 @@
           <button type="button" id="mktCopyBtn" class="admin-logout">Copiar todos los emails</button>
           <button type="button" id="mktReloadBtn" class="admin-logout">Actualizar</button>
           <span id="mktMsg" style="color:var(--cream-mute); font-size:13px;"></span>
+        </div>
+        <div class="co-card" style="margin:0 0 18px;">
+          <h3 style="font-family:var(--display); font-weight:400; font-size:20px; text-transform:uppercase; margin-bottom:6px;">Enviar una promoción</h3>
+          <p style="color:var(--cream-mute); font-size:13px; margin-bottom:14px;">Sale desde el correo de FRY. a todos los suscriptores. El enlace para darse de baja se añade solo a cada correo, con el email de cada persona. Escribe {nombre} donde quieras su nombre de pila.</p>
+          <div class="co-field" style="margin-bottom:12px;"><label for="promoSubject">Asunto</label><input type="text" id="promoSubject" placeholder="Ej: Esta semana, Combo Black a 36" /></div>
+          <div class="co-field" style="margin-bottom:12px;"><label for="promoText">Mensaje</label><textarea id="promoText" rows="6" placeholder="Hola {nombre},&#10;&#10;Esta semana tenemos…"></textarea></div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <button type="button" id="promoTestBtn" class="admin-logout">Enviarme una prueba</button>
+            <button type="button" id="promoSendBtn" class="admin-logout" style="border-color:var(--red); color:var(--red);">Enviar a todos los suscriptores</button>
+            <span id="promoMsg" style="color:var(--cream-mute); font-size:13px;"></span>
+          </div>
+        </div>
+        <div class="co-card" style="margin:0 0 18px;">
+          <h3 style="font-family:var(--display); font-weight:400; font-size:20px; text-transform:uppercase; margin-bottom:6px;">Avisar a clientes anteriores</h3>
+          <p style="color:var(--cream-mute); font-size:13px; margin-bottom:14px;">Un correo único a los clientes con cuenta que ya han pedido y no han elegido nada sobre las novedades: les cuenta que ahora pueden recibirlas y les da el enlace para darse de baja. Al enviarlo, quedan apuntados a la lista (si no quieren, se dan de baja ellos). Los clientes que pidieron sin cuenta no tienen email y no entran.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+            <button type="button" id="legacyBtn" class="admin-logout" disabled>Avisar a clientes anteriores</button>
+            <span id="legacyMsg" style="color:var(--cream-mute); font-size:13px;"></span>
+          </div>
         </div>
         <div id="adminMarketing"></div>
       </div>
@@ -847,6 +866,9 @@
 
   // ---- Suscriptores de novedades y ofertas (cuentas + pedidos de invitados) ----
   var mktEmails = [];
+  var mktList = [], legacyList = [];
+  var LEGACY_SUBJECT = "Ahora puedes enterarte antes de nuestras novedades y ofertas";
+  var LEGACY_TEXT = "Hola {nombre},\n\nGracias por pedir en FRY. A partir de ahora también te escribiremos por email para contarte antes que a nadie nuestras novedades y ofertas.\n\nNo tienes que hacer nada. Si prefieres no recibirlas, puedes darte de baja en cualquier momento con el enlace que tienes al final de este correo.\n\nHOT. CRISPY. LOUD.";
   function loadMarketing() {
     var el = document.getElementById("adminMarketing");
     if (!el) return;
@@ -875,16 +897,32 @@
         var u = users[uid] || {}, m = u.marketing;
         if (!m) return;
         var mail = m.email || u.email;
-        if (m.optIn === true) add(mail, u.name, m.source === "registro" ? "Registro" : m.source === "cuenta" ? "Cuenta" : "Carrito (con cuenta)", m.ts);
+        if (m.optIn === true) add(mail, u.name, m.source === "registro" ? "Registro" : m.source === "cuenta" ? "Cuenta" : m.source === "cliente-anterior" ? "Cliente anterior (aviso)" : "Carrito (con cuenta)", m.ts);
         else if (mail) optedOut[String(mail).toLowerCase()] = Math.max(optedOut[String(mail).toLowerCase()] || 0, m.ts || 0);
       });
       orders.forEach(function (o) {
         var d = o.data || {};
         if (d.marketingOptIn === true) add(d.marketingEmail || d.customerEmail, d.customerName, d.uid ? "Carrito (con cuenta)" : "Carrito (invitado)", d.timestamp);
       });
+      // clientes anteriores: con cuenta, con algún pedido, sin decisión sobre novedades y sin baja
+      var orderUids = {};
+      orders.forEach(function (o) { if (o.data && o.data.uid) orderUids[o.data.uid] = true; });
+      legacyList = Object.keys(users).filter(function (uid) {
+        var u = users[uid] || {};
+        var em = String(u.email || "").toLowerCase();
+        return orderUids[uid] && em && !u.marketing && !(em in optedOut) && FRY_RANKING_EXCLUDE.indexOf(em) === -1;
+      }).map(function (uid) { return { uid: uid, email: users[uid].email, name: users[uid].name || "" }; });
+      var lb = document.getElementById("legacyBtn");
+      if (lb) {
+        lb.disabled = !legacyList.length;
+        lb.textContent = legacyList.length ? "Avisar a " + legacyList.length + " cliente" + (legacyList.length === 1 ? "" : "s") + " anterior" + (legacyList.length === 1 ? "" : "es") : "No hay clientes anteriores pendientes";
+      }
       var list = Object.keys(map).filter(function (k) { return !(k in optedOut) || optedOut[k] < (map[k].ts || 0); })
         .map(function (k) { return map[k]; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
       mktEmails = list.map(function (r) { return r.email; });
+      mktList = list;
+      var sb = document.getElementById("promoSendBtn");
+      if (sb) sb.textContent = "Enviar a todos los suscriptores (" + list.length + ")";
       document.getElementById("mktCount").textContent = "(" + list.length + ")";
       if (!list.length) { el.innerHTML = '<p class="admin-orders-empty">Todavía nadie ha marcado la casilla de novedades.</p>'; return; }
       el.innerHTML = list.map(function (r) {
@@ -897,6 +935,70 @@
       el.innerHTML = '<p class="admin-orders-empty">No se han podido cargar los suscriptores (revisa las reglas de Firebase).</p>';
     });
   }
+  // Envía un correo promocional a cada destinatario, de uno en uno, desde el Apps Script (el enlace de baja lo pone el script).
+  function promoSend(list, subject, text, reason, msgEl, afterEach) {
+    var i = 0, ok = 0, fail = 0, stop = "";
+    return new Promise(function (resolve) {
+      (function next() {
+        if (i >= list.length || stop) { resolve({ ok: ok, fail: fail, left: list.length - i, stop: stop }); return; }
+        var r = list[i++];
+        fetch(FRY_SHEETS.url, { method: "POST", body: JSON.stringify({ token: FRY_SHEETS.token, action: "promo_email", to: r.email, name: r.name || "", subject: subject, text: text, reason: reason }) })
+          .then(function (x) { return x.json(); })
+          .then(function (res) {
+            if (res && res.ok) { ok++; return afterEach ? afterEach(r) : null; }
+            fail++;
+            if (res && /quota|cuota|too many|demasiad/i.test(String(res.error))) stop = "Se ha llegado al límite diario de correos de Gmail.";
+            else if (res && res.error === "clave incorrecta") stop = "El script no acepta la clave.";
+            else if (res && res.error && /Unknown action|acción/i.test(res.error)) stop = res.error;
+          })
+          .catch(function () { fail++; })
+          .then(function () {
+            if (fail >= 3 && ok === 0 && !stop) stop = "Fallan todos los envíos: ¿está actualizado el Apps Script con los correos promocionales?";
+            msgEl.textContent = "Enviando… " + (ok + fail) + " de " + list.length;
+            next();
+          });
+      })();
+    });
+  }
+  function promoSummary(res) {
+    return "Enviados: " + res.ok + (res.fail ? " · con error: " + res.fail : "") + (res.left ? " · sin enviar: " + res.left : "") + (res.stop ? ". " + res.stop : ".");
+  }
+  (function () {
+    var tBtn = document.getElementById("promoTestBtn"), sBtn = document.getElementById("promoSendBtn"), lBtn = document.getElementById("legacyBtn");
+    var pMsg = document.getElementById("promoMsg"), lMsg = document.getElementById("legacyMsg");
+    var busy = false;
+    function fields() {
+      return { subject: document.getElementById("promoSubject").value.trim(), text: document.getElementById("promoText").value.trim() };
+    }
+    function check(f, msgEl) {
+      if (!sheetsEnabled()) { msgEl.textContent = "Falta la conexión con el Apps Script (sheets-config.js)."; return false; }
+      if (!f.subject || !f.text) { msgEl.textContent = "Escribe el asunto y el mensaje."; return false; }
+      return true;
+    }
+    if (tBtn) tBtn.addEventListener("click", function () {
+      var f = fields(); if (busy || !check(f, pMsg)) return;
+      var me = auth.currentUser && auth.currentUser.email; if (!me) { pMsg.textContent = "No se ha podido saber tu correo."; return; }
+      busy = true;
+      promoSend([{ email: me, name: "Prueba" }], f.subject, f.text, "optin", pMsg).then(function (res) { busy = false; pMsg.textContent = promoSummary(res) + " Mira tu bandeja (y spam)."; });
+    });
+    if (sBtn) sBtn.addEventListener("click", function () {
+      var f = fields(); if (busy || !check(f, pMsg)) return;
+      if (!mktList.length) { pMsg.textContent = "Todavía no hay suscriptores."; return; }
+      if (!confirm("Se enviará «" + f.subject + "» a " + mktList.length + " suscriptores, cada uno con su enlace de baja. ¿Enviar?")) return;
+      busy = true; sBtn.disabled = true;
+      promoSend(mktList, f.subject, f.text, "optin", pMsg).then(function (res) { busy = false; sBtn.disabled = false; pMsg.textContent = promoSummary(res); });
+    });
+    if (lBtn) lBtn.addEventListener("click", function () {
+      if (busy || !sheetsEnabled()) { if (!sheetsEnabled()) lMsg.textContent = "Falta la conexión con el Apps Script (sheets-config.js)."; return; }
+      if (!legacyList.length) return;
+      if (!confirm("Se enviará el aviso a " + legacyList.length + " clientes con cuenta que ya han pedido, y quedarán apuntados a la lista de novedades (se pueden dar de baja con el enlace del correo). ¿Enviar?")) return;
+      busy = true; lBtn.disabled = true;
+      var ts = firebase.database.ServerValue.TIMESTAMP;
+      promoSend(legacyList, LEGACY_SUBJECT, LEGACY_TEXT, "cliente", lMsg, function (r) {
+        return db.ref("users/" + r.uid + "/marketing").set({ optIn: true, email: r.email, ts: ts, source: "cliente-anterior" });
+      }).then(function (res) { busy = false; lMsg.textContent = promoSummary(res); loadMarketing(); });
+    });
+  })();
   (function () {
     var copy = document.getElementById("mktCopyBtn"), reload = document.getElementById("mktReloadBtn"), msg = document.getElementById("mktMsg");
     if (reload) reload.addEventListener("click", loadMarketing);
