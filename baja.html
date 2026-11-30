@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Darme de baja — FRY.</title>
+<meta name="description" content="Date de baja de los emails de novedades y ofertas de FRY." />
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin />
+<link rel="preload" as="font" href="assets/fonts/Inter-Variable.woff2" type="font/woff2" crossorigin />
+<link rel="stylesheet" href="styles.css?v=20261201b" />
+<style>
+  .baja { padding: calc(var(--nav-h) + 60px) 0 100px; max-width: 520px; margin: 0 auto; }
+  .baja h1 { font-family: var(--display); font-weight: 400; font-size: clamp(36px, 8vw, 56px); text-transform: uppercase; line-height: 1; margin: 8px 0 16px; }
+  .baja p { color: var(--cream-2); font-size: 15px; line-height: 1.7; margin-bottom: 20px; }
+  .baja .co-card { margin-top: 8px; }
+  .baja .co-field { margin-bottom: 16px; }
+  .baja .btn { width: 100%; justify-content: center; display: flex; }
+  .baja-msg { margin-top: 16px; font-size: 15px; line-height: 1.5; }
+  .baja-msg.is-ok { color: #4caf50; font-weight: 600; }
+  .baja-msg.is-error { color: var(--red); font-weight: 600; }
+  .baja a { color: var(--red); text-decoration: underline; }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<header class="nav" data-nav>
+  <div class="container nav-inner">
+    <a href="index.html" class="logo-mark">FRY<span class="dot"></span></a>
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a href="index.html">Inicio</a>
+      <a href="carta.html">Carta</a>
+      <a href="nosotros.html">Nosotros</a>
+      <a href="contacto.html">Contacto</a>
+    </nav>
+    <a href="carrito.html" class="nav-cart" aria-label="Ver carrito">Carrito <span class="cart-badge" data-cart-badge>0</span></a>
+    <a class="nav-account" href="cuenta.html" data-nav-account>Iniciar sesión o registrarse</a>
+    <a class="nav-cta" data-whatsapp-link href="https://wa.me/34669765785?text=Hola!%20Quiero%20hacer%20un%20pedido%20en%20FRY.">Pedir por WhatsApp</a>
+    <button class="nav-burger" data-nav-burger aria-expanded="false" aria-label="Abrir menú"><span></span></button>
+  </div>
+</header>
+
+<div class="nav-mobile" data-nav-mobile aria-hidden="true">
+  <a href="index.html">Inicio</a>
+  <a href="carta.html">Carta</a>
+  <a href="nosotros.html">Nosotros</a>
+  <a href="contacto.html">Contacto</a>
+  <a href="cuenta.html" data-nav-account>Iniciar sesión o registrarse</a>
+  <a href="carrito.html" class="nav-mobile-cart">Carrito <span class="cart-badge" data-cart-badge>0</span></a>
+  <a class="nav-mobile-cta" data-whatsapp-link href="https://wa.me/34669765785?text=Hola!%20Quiero%20hacer%20un%20pedido%20en%20FRY.">Pedir por WhatsApp</a>
+</div>
+
+<main id="main">
+  <div class="container">
+    <section class="baja">
+      <span class="eyebrow">Novedades y ofertas</span>
+      <h1>Darme de baja</h1>
+      <p>Escribe tu email y dejaremos de enviarte novedades y ofertas de FRY. Sigues pudiendo pedir con normalidad.</p>
+      <form class="co-card" id="bajaForm" novalidate>
+        <div class="co-field">
+          <label for="bajaEmail">Tu email</label>
+          <input type="text" id="bajaEmail" inputmode="email" autocomplete="email" placeholder="nombre@email.com" />
+        </div>
+        <button type="submit" class="btn btn-primary" id="bajaBtn">Darme de baja</button>
+        <p class="baja-msg" id="bajaMsg" role="status" aria-live="polite"></p>
+      </form>
+      <p style="margin-top:24px; font-size:13px;">¿Prefieres escribirnos? Hazlo a info.frygroup@gmail.com o por <a href="contacto.html">contacto</a>. Más información en la <a href="privacidad.html">Política de Privacidad</a>.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom">
+      <span>© 2026 FRY. Todos los derechos reservados.</span>
+      <span>Est. 2026 · Villaverde, Madrid</span>
+    </div>
+  </div>
+</footer>
+
+<script defer src="lib/manifest.js?v=20261129"></script>
+<script defer src="main.js?v=20261027"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script defer src="firebase-config.js"></script>
+<script defer src="lib/cookie-consent.js?v=20260912"></script>
+<script defer src="baja.js?v=20261201"></script>
+</body>
+</html>

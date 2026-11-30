@@ -163,7 +163,7 @@
 
       <div class="admin-category" id="adminMarketingSection">
         <h2 class="admin-category-title">Suscriptores de novedades y ofertas <span id="mktCount" style="color:var(--red);"></span></h2>
-        <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Personas que han marcado la casilla para recibir novedades y ofertas por email (en un pedido, al registrarse o desde su cuenta). Si alguien la quita después, desaparece de aquí. Los pedidos borrados se llevan los suscriptores que no tienen cuenta: copia la lista antes de borrar.</p>
+        <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Personas que han marcado la casilla para recibir novedades y ofertas por email (en un pedido, al registrarse o desde su cuenta). Si alguien la quita después o se da de baja con el enlace «baja.html» de un email, desaparece de aquí. Los pedidos borrados se llevan los suscriptores que no tienen cuenta: copia la lista antes de borrar.</p>
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
           <button type="button" id="mktCopyBtn" class="admin-logout">Copiar todos los emails</button>
           <button type="button" id="mktReloadBtn" class="admin-logout">Actualizar</button>
@@ -850,9 +850,14 @@
   function loadMarketing() {
     var el = document.getElementById("adminMarketing");
     if (!el) return;
-    Promise.all([db.ref("users").once("value"), loadAllOrders()]).then(function (res) {
+    Promise.all([
+      db.ref("users").once("value"),
+      loadAllOrders(),
+      db.ref("unsubscribed").once("value").catch(function () { return { val: function () { return null; } }; })
+    ]).then(function (res) {
       var users = res[0].val() || {};
       var orders = res[1];
+      var bajas = res[2].val() || {};
       var map = {};     // email en minúsculas -> {name, email, source, ts}
       var optedOut = {}; // email -> ts de la baja
       function add(email, name, source, ts) {
@@ -861,12 +866,17 @@
         var k = email.toLowerCase();
         if (!map[k] || (ts || 0) > (map[k].ts || 0)) map[k] = { name: name || (map[k] && map[k].name) || "", email: email, source: source, ts: ts || 0 };
       }
+      // bajas hechas desde el enlace de los emails (baja.html)
+      Object.keys(bajas).forEach(function (k) {
+        var b = bajas[k] || {};
+        if (b.email) optedOut[String(b.email).toLowerCase()] = Math.max(optedOut[String(b.email).toLowerCase()] || 0, b.ts || 0);
+      });
       Object.keys(users).forEach(function (uid) {
         var u = users[uid] || {}, m = u.marketing;
         if (!m) return;
         var mail = m.email || u.email;
         if (m.optIn === true) add(mail, u.name, m.source === "registro" ? "Registro" : m.source === "cuenta" ? "Cuenta" : "Carrito (con cuenta)", m.ts);
-        else if (mail) optedOut[String(mail).toLowerCase()] = m.ts || 0;
+        else if (mail) optedOut[String(mail).toLowerCase()] = Math.max(optedOut[String(mail).toLowerCase()] || 0, m.ts || 0);
       });
       orders.forEach(function (o) {
         var d = o.data || {};

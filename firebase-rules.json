@@ -38,6 +38,13 @@
       ".indexOn": ["pts"],
       ".write": "auth != null && auth.token.email == 'info.frygroup@gmail.com'"
     },
+    "unsubscribed": {
+      ".read": "auth != null && auth.token.email == 'info.frygroup@gmail.com'",
+      "$key": {
+        ".write": "(auth != null && auth.token.email == 'info.frygroup@gmail.com') || newData.exists()",
+        ".validate": "newData.hasChildren(['email', 'ts']) && newData.child('email').isString() && newData.child('email').val().length < 200 && newData.child('ts').isNumber()"
+      }
+    },
     "points": {
       ".read": "auth != null && auth.token.email == 'info.frygroup@gmail.com'",
       "$uid": {
