@@ -1,12 +1,12 @@
-// Black Friday FRY.: del viernes 27 al domingo 29 de noviembre de 2026 (hora de Madrid).
+// Black Friday FRY.: del viernes 27 de noviembre al domingo 6 de diciembre de 2026 (hora de Madrid; ampliado una semana).
 // Todo se enciende y se apaga solo: pasada la fecha de fin, la web vuelve sola a los precios
 // de siempre y los puntos vuelven a 100 por cada 1. Para cambiar las fechas, edita START y END.
 (function () {
   "use strict";
 
-  // 27 nov 2026 00:00 (Madrid, UTC+1)  ->  29 nov 2026 23:59:59 (Madrid)
+  // 27 nov 2026 00:00 (Madrid, UTC+1)  ->  6 dic 2026 23:59:59 (Madrid)
   var START = Date.UTC(2026, 10, 26, 23, 0, 0);
-  var END = Date.UTC(2026, 10, 29, 22, 59, 59);
+  var END = Date.UTC(2026, 11, 6, 22, 59, 59);
 
   var BF = {
     start: START,
