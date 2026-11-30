@@ -44,6 +44,26 @@
   .admin-pill:has(input:checked) .pill-off { display: none; }
   .admin-status { font-size: 12px; color: var(--cream-mute); margin-bottom: 24px; }
   #adminPanel { display: none; }
+  .admin-wrap { max-width: 760px; }
+  .admin-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 12px; margin: 0 0 24px; border-bottom: 1px solid var(--line);
+    position: sticky; top: var(--nav-h); background: var(--bg); z-index: 5; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .admin-tabs::-webkit-scrollbar { display: none; }
+  .admin-tab { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 999px;
+    font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--cream-2); white-space: nowrap; cursor: pointer; }
+  .admin-tab:hover { border-color: var(--cream); }
+  .admin-tab[aria-selected="true"] { background: var(--cream); color: var(--bg); border-color: var(--cream); }
+  .admin-tab:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+  .admin-tab-badge { min-width: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: var(--cream); font-size: 11px; line-height: 20px; text-align: center; }
+  .admin-tab-badge:empty { display: none; }
+  [data-tab][hidden] { display: none !important; }
+  .admin-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 8px; }
+  .admin-stat { border: 1px solid var(--line); border-radius: 14px; padding: 14px; background: var(--bg-2); }
+  .admin-stat b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1.15; }
+  .admin-stat span { display: block; line-height: 1.4; margin-top: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cream-mute); }
+  .admin-stat.is-alert b { color: var(--red); }
+  .admin-search { width: 100%; background: var(--bg-2); color: var(--cream); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; font-family: var(--sans); font-size: 16px; margin-bottom: 8px; }
+  .admin-search:focus { outline: none; border-color: var(--red); }
+  @media (max-width: 560px) { .admin-summary { grid-template-columns: 1fr 1fr; } }
   .admin-stock-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--line); gap: 16px; }
   .admin-stock-row label { font-size: 15px; }
   .admin-stock-row input[type="number"] {
@@ -142,7 +162,27 @@
       </div>
       <p class="admin-status" id="adminStatus" data-who>Marca lo que esté agotado — se actualiza al instante en la carta para todos los clientes.</p>
 
-      <div class="admin-category" id="adminOrdersSection">
+      <nav class="admin-tabs" role="tablist" aria-label="Apartados del admin">
+        <button type="button" class="admin-tab" role="tab" data-tab-btn="inicio">Inicio</button>
+        <button type="button" class="admin-tab" role="tab" data-tab-btn="pedidos">Pedidos <span class="admin-tab-badge" id="tabOrdersBadge"></span></button>
+        <button type="button" class="admin-tab" role="tab" data-tab-btn="clientes">Clientes</button>
+        <button type="button" class="admin-tab" role="tab" data-tab-btn="stock">Stock</button>
+        <button type="button" class="admin-tab" role="tab" data-tab-btn="productos">Productos y ofertas</button>
+        <button type="button" class="admin-tab" role="tab" data-tab-btn="correos">Correos <span class="admin-tab-badge" id="tabMktBadge"></span></button>
+      </nav>
+
+      <div class="admin-category" data-tab="inicio" id="adminHomeSection">
+        <h2 class="admin-category-title">Resumen de hoy</h2>
+        <div class="admin-summary">
+          <div class="admin-stat"><b id="statToday">–</b><span>Pedidos hoy</span></div>
+          <div class="admin-stat" id="statPendingBox"><b id="statPending">–</b><span>Por confirmar (3 días)</span></div>
+          <div class="admin-stat"><b id="statSales">–</b><span>Vendido hoy (confirmado)</span></div>
+          <div class="admin-stat"><b id="statSubs">–</b><span>Suscriptores</span></div>
+        </div>
+        <p style="color:var(--cream-mute); font-size:12px; margin-bottom:8px;">«Vendido hoy» suma el total de los pedidos ya confirmados, con el envío incluido.</p>
+      </div>
+
+      <div class="admin-category" data-tab="pedidos" id="adminOrdersSection">
         <h2 class="admin-category-title">Pedidos recientes</h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Cuando te llegue un pedido por WhatsApp con un código (ej. "Pedido #A3F92"), búscalo aquí y compara el total real con el que te diga el mensaje.</p>
         <div style="display:flex; flex-wrap:wrap; gap:10px; margin-bottom:8px;">
@@ -154,14 +194,15 @@
         <div id="adminOrders"></div>
       </div>
 
-      <div class="admin-category" id="adminClientsSection">
+      <div class="admin-category" data-tab="clientes" id="adminClientsSection">
         <h2 class="admin-category-title">Clientes con puntos</h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Perfiles creados en la web y sus puntos. Los puntos se suman al pulsar "Sí se hizo" en un pedido. Aquí puedes ajustarlos a mano.</p>
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;"><button type="button" id="rankingSyncBtn" class="admin-logout">Actualizar ranking de clientes</button><span id="rankingSyncMsg" style="color:var(--cream-mute); font-size:13px;"></span></div>
+        <input type="search" id="clientSearch" class="admin-search" placeholder="Buscar cliente por nombre, email o teléfono" autocomplete="off" />
         <div id="adminClients"></div>
       </div>
 
-      <div class="admin-category" id="adminMarketingSection">
+      <div class="admin-category" data-tab="correos" id="adminMarketingSection">
         <h2 class="admin-category-title">Suscriptores de novedades y ofertas <span id="mktCount" style="color:var(--red);"></span></h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Personas que han marcado la casilla para recibir novedades y ofertas por email (en un pedido, al registrarse o desde su cuenta). Si alguien la quita después o se da de baja con el enlace «baja.html» de un email, desaparece de aquí. Los pedidos borrados se llevan los suscriptores que no tienen cuenta: copia la lista antes de borrar.</p>
         <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px;">
@@ -191,25 +232,25 @@
         <div id="adminMarketing"></div>
       </div>
 
-      <div class="admin-category" id="adminHoursSection">
+      <div class="admin-category" data-tab="inicio" id="adminHoursSection">
         <h2 class="admin-category-title">Horario de apertura</h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Si un cliente intenta pedir "lo antes posible" fuera de estas horas, la web le avisa y le sugiere programar el pedido para más tarde.</p>
         <div id="adminHoursInputs"></div>
       </div>
 
-      <div class="admin-category" id="adminStockSection">
+      <div class="admin-category" data-tab="stock" id="adminStockSection">
         <h2 class="admin-category-title">Stock de ingredientes base</h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Pon cuántas unidades te quedan de cada uno. Los menús y combos que los usan se marcarán agotados solos en cuanto no llegue el número.</p>
         <div id="adminStockInputs"></div>
       </div>
 
-      <div class="admin-category" id="adminOffersSection">
+      <div class="admin-category" data-tab="productos" id="adminOffersSection">
         <h2 class="admin-category-title">Ofertas</h2>
         <p style="color:var(--cream-mute); font-size:13px; margin-bottom:16px;">Activa o desactiva cada código cuando quieras. Si un cliente introduce un código desactivado, la web le avisa de que esa oferta ya ha caducado.</p>
         <div id="adminOffersInputs"></div>
       </div>
 
-      <div id="adminCategories"></div>
+      <div id="adminCategories" data-tab="productos"></div>
     </div>
 
   </div>
@@ -294,6 +335,7 @@
       loadOrders();
       loadClients();
       loadMarketing();
+      buildHomeStats();
       syncRankingAll().catch(function () {});
       buildHoursPanel();
     } else if (user) {
@@ -864,6 +906,61 @@
     }).catch(function () { fail("No se ha podido guardar la modificación. Revisa la conexión y vuelve a intentarlo."); });
   }
 
+  // ---- Pestañas del admin ----
+  var TAB_IDS = ["inicio", "pedidos", "clientes", "stock", "productos", "correos"];
+  function showTab(id, remember) {
+    if (TAB_IDS.indexOf(id) === -1) id = "inicio";
+    var els = document.querySelectorAll("[data-tab]");
+    for (var i = 0; i < els.length; i++) els[i].hidden = els[i].getAttribute("data-tab") !== id;
+    var btns = document.querySelectorAll("[data-tab-btn]");
+    for (var j = 0; j < btns.length; j++) {
+      var on = btns[j].getAttribute("data-tab-btn") === id;
+      btns[j].setAttribute("aria-selected", on ? "true" : "false");
+      if (on && remember && btns[j].scrollIntoView) btns[j].scrollIntoView({ block: "nearest", inline: "center" });
+    }
+    if (remember) { try { history.replaceState(null, "", "#" + id); } catch (e) { location.hash = id; } }
+  }
+  (function () {
+    var btns = document.querySelectorAll("[data-tab-btn]");
+    for (var i = 0; i < btns.length; i++) btns[i].addEventListener("click", function () { showTab(this.getAttribute("data-tab-btn"), true); window.scrollTo(0, 0); });
+    window.addEventListener("hashchange", function () { showTab((location.hash || "").replace("#", ""), false); });
+    showTab((location.hash || "").replace("#", ""), false);
+  })();
+
+  // ---- Resumen de Inicio y avisos en las pestañas ----
+  function buildHomeStats() {
+    var start = new Date(); start.setHours(0, 0, 0, 0);
+    var since = Date.now() - 3 * 24 * 3600 * 1000;
+    function put(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+    db.ref("orders").orderByChild("timestamp").limitToLast(200).on("value", function (snap) {
+      var today = 0, sales = 0, pending = 0;
+      snap.forEach(function (c) {
+        var d = c.val() || {}, ts = Number(d.timestamp) || 0, conf = d.status === "confirmed";
+        if (!conf && ts >= since) pending++;
+        if (ts >= start.getTime()) { today++; if (conf) sales += Number(d.total) || 0; }
+      });
+      put("statToday", String(today));
+      put("statPending", String(pending));
+      put("statSales", typeof formatEuro === "function" ? formatEuro(sales) : sales.toFixed(2));
+      put("tabOrdersBadge", pending ? String(pending) : "");
+      var box = document.getElementById("statPendingBox");
+      if (box) box.classList.toggle("is-alert", pending > 0);
+    }, function () {});
+  }
+
+  // ---- Buscador de clientes ----
+  function applyClientFilter() {
+    var inp = document.getElementById("clientSearch");
+    if (!inp) return;
+    var q = inp.value.trim().toLowerCase();
+    var rows = document.querySelectorAll("#adminClients .admin-item");
+    for (var i = 0; i < rows.length; i++) rows[i].style.display = (!q || rows[i].textContent.toLowerCase().indexOf(q) !== -1) ? "" : "none";
+  }
+  (function () {
+    var inp = document.getElementById("clientSearch");
+    if (inp) inp.addEventListener("input", applyClientFilter);
+  })();
+
   // ---- Suscriptores de novedades y ofertas (cuentas + pedidos de invitados) ----
   var mktEmails = [];
   var mktList = [], legacyList = [];
@@ -921,6 +1018,8 @@
         .map(function (k) { return map[k]; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
       mktEmails = list.map(function (r) { return r.email; });
       mktList = list;
+      var ss = document.getElementById("statSubs"); if (ss) ss.textContent = String(list.length);
+      var tb = document.getElementById("tabMktBadge"); if (tb) tb.textContent = list.length ? String(list.length) : "";
       var sb = document.getElementById("promoSendBtn");
       if (sb) sb.textContent = "Enviar a todos los suscriptores (" + list.length + ")";
       document.getElementById("mktCount").textContent = "(" + list.length + ")";
@@ -1034,6 +1133,7 @@
           '<button type="button" class="admin-logout" style="padding:4px 10px;" data-rankopt="' + esc(r.uid) + '">Ranking: ' + (r.u.rankingOptIn === true ? 'SÍ (quitar)' : 'NO (añadir)') + '</button></span>' +
         '</div>';
       }).join("");
+      applyClientFilter();
       var rankBtns = el.querySelectorAll("[data-rankopt]");
       for (var k = 0; k < rankBtns.length; k++) {
         rankBtns[k].addEventListener("click", function () {
