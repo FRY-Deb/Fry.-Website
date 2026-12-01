@@ -279,10 +279,19 @@
           <p style="color:var(--cream-mute); font-size:13px; margin-bottom:14px;">Sale desde el correo de FRY. a todos los suscriptores. El enlace para darse de baja se añade solo a cada correo, con el email de cada persona. Escribe {nombre} donde quieras su nombre de pila.</p>
           <div class="co-field" style="margin-bottom:12px;"><label for="promoSubject">Asunto</label><input type="text" id="promoSubject" placeholder="Ej: Esta semana, Combo Black a 36" /></div>
           <div class="co-field" style="margin-bottom:12px;"><label for="promoText">Mensaje</label><textarea id="promoText" rows="6" placeholder="Hola {nombre},&#10;&#10;Esta semana tenemos…"></textarea></div>
+          <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-bottom:12px;">
+            <div class="co-field" style="margin:0;"><label for="promoBtnText">Texto del botón (opcional)</label><input type="text" id="promoBtnText" placeholder="Ej: Responder la encuesta" /></div>
+            <div class="co-field" style="margin:0;"><label for="promoBtnUrl">Enlace del botón (opcional)</label><input type="text" id="promoBtnUrl" placeholder="https://fry-deb.github.io/Fry.-Website/encuesta.html" /></div>
+          </div>
+          <p style="color:var(--cream-mute); font-size:12px; margin:-4px 0 12px;">Si dejas el botón vacío, el correo lleva «Ver la carta». Encuesta de opinión: <b>https://fry-deb.github.io/Fry.-Website/encuesta.html</b></p>
           <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
             <button type="button" id="promoTestBtn" class="admin-logout">Enviarme una prueba</button>
             <button type="button" id="promoSendBtn" class="admin-logout" style="border-color:var(--red); color:var(--red);">Enviar a todos los suscriptores</button>
             <span id="promoMsg" style="color:var(--cream-mute); font-size:13px;"></span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
+            <div class="co-field" style="margin:0; flex:1; min-width:220px;"><label for="promoOneEmail">O enviarlo solo a un correo</label><input type="text" id="promoOneEmail" inputmode="email" placeholder="nombre@email.com" /></div>
+            <button type="button" id="promoOneBtn" class="admin-logout">Enviar a este correo</button>
           </div>
         </div>
         <div class="co-card" style="margin:0 0 18px;">
@@ -1105,13 +1114,14 @@
     });
   }
   // Envía un correo promocional a cada destinatario, de uno en uno, desde el Apps Script (el enlace de baja lo pone el script).
+  var promoCta = null;
   function promoSend(list, subject, text, reason, msgEl, afterEach) {
     var i = 0, ok = 0, fail = 0, stop = "";
     return new Promise(function (resolve) {
       (function next() {
         if (i >= list.length || stop) { resolve({ ok: ok, fail: fail, left: list.length - i, stop: stop }); return; }
         var r = list[i++];
-        fetch(FRY_SHEETS.url, { method: "POST", body: JSON.stringify({ token: FRY_SHEETS.token, action: "promo_email", to: r.email, name: r.name || "", subject: subject, text: text, reason: reason }) })
+        fetch(FRY_SHEETS.url, { method: "POST", body: JSON.stringify({ token: FRY_SHEETS.token, action: "promo_email", to: r.email, name: r.name || "", subject: subject, text: text, reason: reason, cta_text: promoCta ? promoCta.text : "", cta_url: promoCta ? promoCta.url : "" }) })
           .then(function (x) { return x.json(); })
           .then(function (res) {
             if (res && res.ok) { ok++; return afterEach ? afterEach(r) : null; }
@@ -1137,7 +1147,13 @@
     var pMsg = document.getElementById("promoMsg"), lMsg = document.getElementById("legacyMsg");
     var busy = false;
     function fields() {
-      return { subject: document.getElementById("promoSubject").value.trim(), text: document.getElementById("promoText").value.trim() };
+      return { subject: document.getElementById("promoSubject").value.trim(), text: document.getElementById("promoText").value.trim(),
+        btnText: document.getElementById("promoBtnText").value.trim(), btnUrl: document.getElementById("promoBtnUrl").value.trim() };
+    }
+    function setCta(f, msgEl) {
+      if (!f.btnUrl) { promoCta = null; return true; }
+      if (!/^https:\/\/[^\s]+$/i.test(f.btnUrl)) { msgEl.textContent = "El enlace del botón tiene que empezar por https://"; return false; }
+      promoCta = { text: f.btnText || "Abrir", url: f.btnUrl }; return true;
     }
     function check(f, msgEl) {
       if (!sheetsEnabled()) { msgEl.textContent = "Falta la conexión con el Apps Script (sheets-config.js)."; return false; }
@@ -1145,21 +1161,31 @@
       return true;
     }
     if (tBtn) tBtn.addEventListener("click", function () {
-      var f = fields(); if (busy || !check(f, pMsg)) return;
+      var f = fields(); if (busy || !check(f, pMsg) || !setCta(f, pMsg)) return;
       var me = auth.currentUser && auth.currentUser.email; if (!me) { pMsg.textContent = "No se ha podido saber tu correo."; return; }
       busy = true;
       promoSend([{ email: me, name: "Prueba" }], f.subject, f.text, "optin", pMsg).then(function (res) { busy = false; pMsg.textContent = promoSummary(res) + " Mira tu bandeja (y spam)."; });
     });
     if (sBtn) sBtn.addEventListener("click", function () {
-      var f = fields(); if (busy || !check(f, pMsg)) return;
+      var f = fields(); if (busy || !check(f, pMsg) || !setCta(f, pMsg)) return;
       if (!mktList.length) { pMsg.textContent = "Todavía no hay suscriptores."; return; }
       if (!confirm("Se enviará «" + f.subject + "» a " + mktList.length + " suscriptores, cada uno con su enlace de baja. ¿Enviar?")) return;
       busy = true; sBtn.disabled = true;
       promoSend(mktList, f.subject, f.text, "optin", pMsg).then(function (res) { busy = false; sBtn.disabled = false; pMsg.textContent = promoSummary(res); });
     });
+    var oBtn = document.getElementById("promoOneBtn");
+    if (oBtn) oBtn.addEventListener("click", function () {
+      var f = fields(); if (busy || !check(f, pMsg) || !setCta(f, pMsg)) return;
+      var to = document.getElementById("promoOneEmail").value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(to)) { pMsg.textContent = "Escribe un email válido en «enviarlo solo a un correo»."; return; }
+      if (!confirm("Se enviará «" + f.subject + "» solo a " + to + ", con su enlace de baja. ¿Enviar?")) return;
+      busy = true; oBtn.disabled = true;
+      promoSend([{ email: to, name: "" }], f.subject, f.text, "directo", pMsg).then(function (res) { busy = false; oBtn.disabled = false; pMsg.textContent = promoSummary(res); });
+    });
     if (lBtn) lBtn.addEventListener("click", function () {
       if (busy || !sheetsEnabled()) { if (!sheetsEnabled()) lMsg.textContent = "Falta la conexión con el Apps Script (sheets-config.js)."; return; }
       if (!legacyList.length) return;
+      promoCta = null;
       if (!confirm("Se enviará el aviso a " + legacyList.length + " clientes con cuenta que ya han pedido, y quedarán apuntados a la lista de novedades (se pueden dar de baja con el enlace del correo). ¿Enviar?")) return;
       busy = true; lBtn.disabled = true;
       var ts = firebase.database.ServerValue.TIMESTAMP;
