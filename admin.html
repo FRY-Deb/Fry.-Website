@@ -89,6 +89,17 @@
     .client-actions { grid-column: 1 / -1; order: 4; flex-direction: row; }
     .client-actions .admin-logout { flex: 1; }
   }
+  .note-box { margin-top: 10px; padding: 10px 12px; border: 1px solid #d6a21f; background: rgba(214, 162, 31, 0.12); border-radius: 12px; font-size: 13px; line-height: 1.5; }
+  .note-box .note-text { white-space: pre-wrap; overflow-wrap: anywhere; display: block; margin: 2px 0 8px; }
+  .note-box b { color: #f0c24b; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+  .note-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  .note-btns .admin-logout, .note-add { padding: 6px 12px; font-size: 11px; border-radius: 999px; }
+  .note-add { margin-top: 10px; display: block; }
+  .note-edit textarea { width: 100%; min-height: 70px; background: var(--bg-2); color: var(--cream); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; font-family: var(--sans); font-size: 16px; margin: 6px 0; }
+  .note-edit textarea:focus { outline: none; border-color: var(--red); }
+  .note-chip { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: #d6a21f; color: #1a1a1a; }
+  .client-row .note-slot { grid-column: 1 / -1; }
+  .client-row .note-slot .note-box, .client-row .note-slot .note-add { margin-top: 0; }
   .admin-search { width: 100%; background: var(--bg-2); color: var(--cream); border: 1px solid var(--line-strong); border-radius: 10px; padding: 12px 14px; font-family: var(--sans); font-size: 16px; margin-bottom: 8px; }
   .admin-search:focus { outline: none; border-color: var(--red); }
   @media (max-width: 560px) { .admin-summary { grid-template-columns: 1fr 1fr; } }
@@ -387,6 +398,7 @@
       buildPanel();
       loadOrders();
       loadClients();
+      loadNotes();
       loadMarketing();
       buildHomeStats();
       syncRankingAll().catch(function () {});
@@ -1168,6 +1180,63 @@
     });
   })();
 
+  // ---- Notas por cliente (se ven en cada pedido nuevo de esa persona) ----
+  var clientNotes = {}, noteEditing = {}, noteDraft = {};
+  function noteKeyFor(d) {
+    if (d && d.uid) return d.uid;
+    var s = String((d && d.customerName) || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+    return s ? "n_" + s : "";
+  }
+  function noteSlot(key, name) {
+    if (!key) return "";
+    return '<div class="note-slot" data-note-key="' + esc(key) + '" data-note-name="' + esc(name || "") + '"></div>';
+  }
+  function noteHtml(key, name) {
+    var n = clientNotes[key];
+    if (noteEditing[key]) {
+      var val = noteDraft[key] != null ? noteDraft[key] : (n ? n.text : "");
+      return '<div class="note-edit"><b style="font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--cream-mute);">Nota para ' + esc(name || "este cliente") + '</b>' +
+        '<textarea data-note-input="' + esc(key) + '" placeholder="Ej.: Le debo una salsa de bourbon">' + esc(val) + '</textarea>' +
+        '<div class="note-btns"><button type="button" class="admin-logout" data-note-save="' + esc(key) + '">Guardar nota</button>' +
+        '<button type="button" class="admin-logout" data-note-cancel="' + esc(key) + '">Cancelar</button></div></div>';
+    }
+    if (n && n.text) {
+      return '<div class="note-box"><b>📝 Nota</b><span class="note-text">' + esc(n.text) + '</span>' +
+        '<div class="note-btns"><button type="button" class="admin-logout" data-note-open="' + esc(key) + '">Editar</button>' +
+        '<button type="button" class="admin-logout" data-note-done="' + esc(key) + '">✔ Hecho (borrar nota)</button></div></div>';
+    }
+    return '<button type="button" class="admin-logout note-add" data-note-open="' + esc(key) + '">📝 Añadir nota</button>';
+  }
+  function paintNotes() {
+    var slots = document.querySelectorAll(".note-slot");
+    for (var i = 0; i < slots.length; i++) slots[i].innerHTML = noteHtml(slots[i].dataset.noteKey, slots[i].dataset.noteName);
+    var chips = document.querySelectorAll(".note-chip");
+    for (var c = 0; c < chips.length; c++) { var n = clientNotes[chips[c].dataset.chipKey]; chips[c].textContent = n && n.text ? "📝 NOTA" : ""; chips[c].style.display = n && n.text ? "inline-block" : "none"; }
+  }
+  function loadNotes() {
+    db.ref("clientNotes").on("value", function (s) { clientNotes = s.val() || {}; paintNotes(); },
+      function () { /* sin reglas publicadas todavía: el resto del admin sigue funcionando */ });
+  }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest("[data-note-open],[data-note-save],[data-note-cancel],[data-note-done]");
+    if (!t) return;
+    e.stopPropagation();
+    var key = t.dataset.noteOpen || t.dataset.noteSave || t.dataset.noteCancel || t.dataset.noteDone;
+    var slot = t.closest(".note-slot"), name = slot ? slot.dataset.noteName : "";
+    if (t.dataset.noteOpen) { noteEditing[key] = true; delete noteDraft[key]; paintNotes(); var ta = document.querySelector('[data-note-input="' + key + '"]'); if (ta) ta.focus(); }
+    else if (t.dataset.noteCancel) { delete noteEditing[key]; delete noteDraft[key]; paintNotes(); }
+    else if (t.dataset.noteDone) { if (confirm("¿Borrar esta nota?")) db.ref("clientNotes/" + key).remove().catch(function () { alert("No se ha podido borrar la nota."); }); }
+    else if (t.dataset.noteSave) {
+      var inp = document.querySelector('[data-note-input="' + key + '"]'), text = inp ? inp.value.trim() : "";
+      var op = text ? db.ref("clientNotes/" + key).set({ text: text, name: name, ts: firebase.database.ServerValue.TIMESTAMP }) : db.ref("clientNotes/" + key).remove();
+      op.then(function () { delete noteEditing[key]; delete noteDraft[key]; paintNotes(); })
+        .catch(function () { alert("No se ha podido guardar la nota (¿has publicado las reglas nuevas de Firebase?)."); });
+    }
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.dataset && e.target.dataset.noteInput) noteDraft[e.target.dataset.noteInput] = e.target.value;
+  });
+
   function loadClients() {
     var el = document.getElementById("adminClients");
     if (!el) return;
@@ -1197,9 +1266,11 @@
             '<button type="button" class="admin-logout" data-rankopt="' + esc(r.uid) + '">' + (on ? 'Quitar del ranking' : 'Añadir al ranking') + '</button>' +
             '<span class="client-tag' + (on ? ' is-on' : '') + '" style="text-align:center;">' + (on ? 'En el ranking' : 'Fuera del ranking') + '</span>' +
           '</div>' +
+          noteSlot(r.uid, r.u.name) +
         '</div>';
       }).join("") + '</div>';
       applyClientFilter();
+      paintNotes();
       var rankBtns = el.querySelectorAll("[data-rankopt]");
       for (var k = 0; k < rankBtns.length; k++) {
         rankBtns[k].addEventListener("click", function () {
@@ -1259,7 +1330,8 @@
       ordersEl.parentNode.insertBefore(bar, ordersEl);
     }
     var total = list.reduce(function (a, o) { return a + (Number(o.data.total) || 0); }, 0);
-    bar.textContent = "🔔 ¡Pedido nuevo! " + (list.length > 1 ? list.length + " pedidos · " : "") + formatEuro(total) + " (toca para cerrar)";
+    var noteTxt = list.map(function (o) { var n = clientNotes[noteKeyFor(o.data)]; return n && n.text ? (o.data.customerName || "Cliente") + ": " + n.text : ""; }).filter(Boolean).join(" | ");
+    bar.textContent = "🔔 ¡Pedido nuevo! " + (list.length > 1 ? list.length + " pedidos · " : "") + formatEuro(total) + (noteTxt ? " · 📝 NOTA — " + noteTxt : "") + " (toca para cerrar)";
     bar.style.display = "block";
     beep();
     if (!titleTimer) { var on = false; titleTimer = setInterval(function () { on = !on; document.title = on ? "🔔 PEDIDO NUEVO" : baseTitle; }, 900); }
@@ -1346,6 +1418,7 @@
               '<div class="admin-order-summary-left">' +
                 '<span class="admin-order-code">#' + code + "</span>" +
                 '<span class="admin-order-total" style="margin-top:0;">' + formatEuro(d.total) + "</span>" +
+                ' <span class="note-chip" data-chip-key="' + esc(noteKeyFor(d)) + '" style="display:none;"></span>' +
                 (confirmed ? ' <span class="admin-computed is-ok">Hecho</span>' : (prep !== "nuevo" ? ' <span class="admin-computed">' + (prep === "encamino" ? "En camino" : "Preparando") + "</span>" : ' <span class="admin-computed" style="background:#d62621;color:#fff;">Nuevo</span>')) +
               "</div>" +
               '<span class="admin-order-arrow">▶</span>' +
@@ -1358,7 +1431,7 @@
                 "Envío: " + formatEuro(d.shippingCost) + " · " +
                 "Pago: " + esc(d.paymentMethod || "-") +
               "</div>" +
-              prepHtml + profileHtml +
+              prepHtml + profileHtml + noteSlot(noteKeyFor(d), d.customerName) +
               '<button type="button" class="admin-logout" data-order-edit="' + o.key + '" style="margin-top:12px;display:block;">✏️ Modificar pedido</button>' +
               '<button type="button" class="admin-order-delete" data-order-delete="' + o.key + '">Eliminar este pedido</button>' +
             "</div>" +
@@ -1366,6 +1439,7 @@
         );
       }).join("");
 
+      paintNotes();
       // Saldo actual de cada perfil que aparece en la lista
       var seen = {};
       orders.forEach(function (o) {

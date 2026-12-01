@@ -38,6 +38,10 @@
       ".indexOn": ["pts"],
       ".write": "auth != null && auth.token.email == 'info.frygroup@gmail.com'"
     },
+    "clientNotes": {
+      ".read": "auth != null && auth.token.email == 'info.frygroup@gmail.com'",
+      ".write": "auth != null && auth.token.email == 'info.frygroup@gmail.com'"
+    },
     "unsubscribed": {
       ".read": "auth != null && auth.token.email == 'info.frygroup@gmail.com'",
       "$key": {
