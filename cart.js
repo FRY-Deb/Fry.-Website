@@ -70,6 +70,7 @@
     "FRY BITES — 30 uds": 11.9,
     "Salsa FRY. (vaso 473 ml)": 2,
     "Miel": 1.5,
+    "Ranch FRY. (vaso 473 ml)": 2,
     "Maple Syrup Bourbon": 4,
     "Combo Black": 36   // solo en Black Friday (ver blackfriday-config.js)
   };
@@ -77,8 +78,9 @@
   // Nombres antiguos de la Ranch (30 g y 200 g) en carritos guardados antes del cambio.
   var LEGACY_NAMES = {
     "Miel — Tarrina 30g": "Miel",
-    "Salsa Ranch FRY — Tarrina 30g": "Tarrina de Salsa Ranch FRY.",
-    "Salsa Ranch FRY — Tarrina 200g": "Tarrina de Salsa Ranch FRY.",
+    "Salsa Ranch FRY — Tarrina 30g": "Ranch FRY. (vaso 473 ml)",
+    "Salsa Ranch FRY — Tarrina 200g": "Ranch FRY. (vaso 473 ml)",
+    "Tarrina de Salsa Ranch FRY.": "Ranch FRY. (vaso 473 ml)",
     "Tarrina de Salsa FRY.": "Salsa FRY. (vaso 473 ml)"
   };
 
@@ -88,8 +90,6 @@
       var cart = raw ? JSON.parse(raw) : [];
       // las piezas ya no se venden: si estaban en un carrito guardado, se quitan
       cart = cart.filter(function (i) { return i.name !== "Ración 2 Piezas"; });
-      // la Ranch en tarrina suelta ya no se vende (carritos guardados antes del cambio al vaso)
-      cart = cart.filter(function (i) { return i.name !== "Tarrina de Salsa Ranch FRY." && i.name !== "Salsa Ranch FRY — Tarrina 30g" && i.name !== "Salsa Ranch FRY — Tarrina 200g"; });
       // el Combo Black solo se vende en Black Friday: pasada la fecha se quita de carritos guardados
       var bfOn = !window.FRY_BF || window.FRY_BF.active();
       cart = cart.filter(function (i) { return bfOn || i.name !== "Combo Black"; });
