@@ -68,9 +68,8 @@
     "FRY BITES — 10 uds": 4.5,
     "FRY BITES — 20 uds": 8.5,
     "FRY BITES — 30 uds": 11.9,
-    "Tarrina de Salsa FRY.": 2.5,
+    "Salsa FRY. (vaso 473 ml)": 2,
     "Miel": 1.5,
-    "Tarrina de Salsa Ranch FRY.": 2.5,
     "Maple Syrup Bourbon": 4,
     "Combo Black": 36   // solo en Black Friday (ver blackfriday-config.js)
   };
@@ -79,7 +78,8 @@
   var LEGACY_NAMES = {
     "Miel — Tarrina 30g": "Miel",
     "Salsa Ranch FRY — Tarrina 30g": "Tarrina de Salsa Ranch FRY.",
-    "Salsa Ranch FRY — Tarrina 200g": "Tarrina de Salsa Ranch FRY."
+    "Salsa Ranch FRY — Tarrina 200g": "Tarrina de Salsa Ranch FRY.",
+    "Tarrina de Salsa FRY.": "Salsa FRY. (vaso 473 ml)"
   };
 
   function getCart() {
@@ -88,6 +88,8 @@
       var cart = raw ? JSON.parse(raw) : [];
       // las piezas ya no se venden: si estaban en un carrito guardado, se quitan
       cart = cart.filter(function (i) { return i.name !== "Ración 2 Piezas"; });
+      // la Ranch en tarrina suelta ya no se vende (carritos guardados antes del cambio al vaso)
+      cart = cart.filter(function (i) { return i.name !== "Tarrina de Salsa Ranch FRY." && i.name !== "Salsa Ranch FRY — Tarrina 30g" && i.name !== "Salsa Ranch FRY — Tarrina 200g"; });
       // el Combo Black solo se vende en Black Friday: pasada la fecha se quita de carritos guardados
       var bfOn = !window.FRY_BF || window.FRY_BF.active();
       cart = cart.filter(function (i) { return bfOn || i.name !== "Combo Black"; });
@@ -282,8 +284,8 @@
   ];
   var UPSELL_BITES = [
     { value: "FRY BITES — 10 uds", price: "4,50", label: "10 uds — 4,50" },
-    { value: "FRY BITES — 20 uds", price: "8,50", label: "20 uds + tarrina de Salsa FRY. — 8,50" },
-    { value: "FRY BITES — 30 uds", price: "11,90", label: "30 uds + tarrina de Salsa FRY. — 11,90" }
+    { value: "FRY BITES — 20 uds", price: "8,50", label: "20 uds — 8,50" },
+    { value: "FRY BITES — 30 uds", price: "11,90", label: "30 uds — 11,90" }
   ];
   var UPSELL_DRINKS = [
     { value: "Coca-Cola 2L", price: "3,90", label: "Coca-Cola — 3,90" },

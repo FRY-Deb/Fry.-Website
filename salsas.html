@@ -8,10 +8,12 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin />
 <link rel="preload" as="font" href="assets/fonts/Inter-Variable.woff2" type="font/woff2" crossorigin />
-<link rel="stylesheet" href="styles.css?v=20261201e" />
+<link rel="stylesheet" href="styles.css?v=20261206" />
 </head>
-<body>
+<body class="has-promo-bar">
 <a class="skip-link" href="#main">Saltar al contenido</a>
+
+<a class="promo-bar" href="carta.html#salsas"><span class="promo-bar-tag">Nuevo</span> Salsa FRY. en vaso de 473 ml <strong>2,00</strong> <span class="promo-bar-go">Ver en la carta →</span></a>
 
 <header class="nav" data-nav>
   <div class="container nav-inner">
@@ -82,27 +84,14 @@
     <div style="display:grid; gap:20px; margin-top:24px;">
       <div class="menu-card salsa-item is-open" data-salsa="fry">
         <button type="button" class="salsa-head" id="salsa-head-fry" aria-expanded="true" aria-controls="salsa-panel-fry">
-          <span class="menu-card-name">Tarrina de Salsa FRY.</span>
-          <span class="menu-card-price">2,50</span>
+          <span class="menu-card-name">Salsa FRY. (vaso 473 ml)</span>
+          <span class="menu-card-price">2,00</span>
           <span class="salsa-chev" aria-hidden="true"></span>
         </button>
         <div class="salsa-panel" id="salsa-panel-fry" role="region" aria-labelledby="salsa-head-fry">
           <div class="salsa-panel-inner">
-            <span class="menu-card-desc">Cremosa, con paprika, mostaza y un toque de miel. Tarrina de ≈100 g, para mojar.</span>
-            <div class="qty-control" data-qty-control data-name="Tarrina de Salsa FRY." data-price="2,50"></div>
-          </div>
-        </div>
-      </div>
-      <div class="menu-card salsa-item" data-salsa="ranch">
-        <button type="button" class="salsa-head" id="salsa-head-ranch" aria-expanded="false" aria-controls="salsa-panel-ranch">
-          <span class="menu-card-name">Tarrina de Salsa Ranch FRY.</span>
-          <span class="menu-card-price">2,50</span>
-          <span class="salsa-chev" aria-hidden="true"></span>
-        </button>
-        <div class="salsa-panel" id="salsa-panel-ranch" role="region" aria-labelledby="salsa-head-ranch">
-          <div class="salsa-panel-inner">
-            <span class="menu-card-desc">Mayonesa, yogur griego, zumo de limón, zumo de pepinillo y cilantro fresco. Tarrina de ≈100 g, para mojar.</span>
-            <div class="qty-control" data-qty-control data-name="Tarrina de Salsa Ranch FRY." data-price="2,50"></div>
+            <span class="menu-card-desc">Cremosa, con paprika, mostaza y un toque de miel. Vaso rojo de 473 ml (unos 430 g), con tapa, para mojar toda la comida.</span>
+            <div class="qty-control" data-qty-control data-name="Salsa FRY. (vaso 473 ml)" data-price="2,00"></div>
           </div>
         </div>
       </div>
@@ -175,12 +164,12 @@
 
 <script defer src="lib/gsap.min.js"></script>
 <script defer src="lib/ScrollTrigger.min.js"></script>
-<script defer src="lib/manifest.js?v=20261129"></script>
+<script defer src="lib/manifest.js?v=20261206"></script>
 <script defer src="lib/cookie-consent.js?v=20260912"></script>
 <script defer src="main.js?v=20261201"></script>
 <script defer src="ranking.js?v=2"></script>
 <script defer src="salsas-page.js?v=20261061"></script>
 <script defer src="product-float.js?v=20261060"></script>
-<script defer src="cart.js?v=20261130"></script>
+<script defer src="cart.js?v=20261206"></script>
 </body>
 </html>

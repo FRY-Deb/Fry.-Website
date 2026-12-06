@@ -1824,3 +1824,12 @@ body.rk-lock { overflow: hidden; }
 }
 .nav-mobile .nav-mobile-close:hover, .nav-mobile .nav-mobile-close:active { background: var(--red); border-color: var(--red); }
 .nav-mobile .nav-mobile-close:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+
+/* Aviso de arriba del todo (nuevo formato de salsas) */
+.promo-bar { position: fixed; inset: 0 0 auto 0; z-index: 95; height: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0 12px; background: var(--red, #D62620); color: #fff; font-size: 13px; letter-spacing: .02em; text-decoration: none; white-space: nowrap; overflow: hidden; }
+.promo-bar strong { font-weight: 700; }
+.promo-bar-tag { background: #0A0A0A; color: #F5F2EC; font-weight: 700; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+.promo-bar-go { text-decoration: underline; text-underline-offset: 3px; }
+body.has-promo-bar { padding-top: 36px; }
+body.has-promo-bar .nav { top: 36px; }
+@media (max-width: 560px) { .promo-bar { font-size: 12px; gap: 6px; } .promo-bar-go { display: none; } }
