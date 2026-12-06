@@ -68,9 +68,9 @@
     "FRY BITES — 10 uds": 4.5,
     "FRY BITES — 20 uds": 8.5,
     "FRY BITES — 30 uds": 11.9,
-    "Salsa FRY. (vaso 473 ml)": 2,
+    "Salsa FRY. (vaso 473 ml)": 3,
     "Miel": 1.5,
-    "Ranch FRY. (vaso 473 ml)": 2,
+    "Ranch FRY. (vaso 473 ml)": 3,
     "Maple Syrup Bourbon": 4,
     "Combo Black": 36   // solo en Black Friday (ver blackfriday-config.js)
   };
