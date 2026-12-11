@@ -26,7 +26,7 @@
       { id: "s_taste", t: "one", q: "La salsa FRY.: el sabor", o: ["Está bien así", "Más ácida", "Más dulce", "Más picante", "Menos picante"] },
       { id: "s_tex", t: "one", q: "La salsa FRY.: la textura", o: ["Perfecta", "Más espesa", "Más líquida"] },
       { id: "s_qty", t: "one", q: "La cantidad de salsa", o: ["Poca", "Justa", "Quiero más"] },
-      { id: "s_new", t: "many", q: "¿Qué salsas nuevas probarías?", o: ["Bourbon", "Sweet Chilli", "Habanero Mango", "Ninguna"] },
+      { id: "s_new", t: "many", q: "¿Qué salsas nuevas probarías?", o: ["Bourbon", "Sweet Chilli", "Mango Habanero", "Ninguna"] },
       { id: "p_tiras", t: "one", q: "El precio de las tiras", o: ["Barato", "Justo", "Caro"] },
       { id: "p_burger", t: "one", q: "El precio de la hamburguesa", o: ["Barato", "Justo", "Caro"] },
       { id: "p_ship", t: "one", q: "El precio del envío", o: ["Justo", "Caro"] }

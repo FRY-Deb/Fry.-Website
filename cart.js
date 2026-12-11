@@ -72,7 +72,8 @@
     "Miel": 1.5,
     "Ranch FRY. (vaso 473 ml)": 3,
     "Maple Syrup Bourbon": 4,
-    "Combo Black": 36   // solo en Black Friday (ver blackfriday-config.js)
+    "Combo Black": 36,  // solo en Black Friday (ver blackfriday-config.js)
+    "Combo Loud": 40
   };
 
   // Nombres antiguos de la Ranch (30 g y 200 g) en carritos guardados antes del cambio.
@@ -89,7 +90,7 @@
       var raw = localStorage.getItem(CART_KEY);
       var cart = raw ? JSON.parse(raw) : [];
       // las piezas ya no se venden: si estaban en un carrito guardado, se quitan
-      cart = cart.filter(function (i) { return i.name !== "Ración 2 Piezas"; });
+      cart = cart.filter(function (i) { return i.name !== "Ración 2 Piezas" && !/^Fiesta Mixta/.test(i.name); });  // la Fiesta Mixta ya no se vende
       // el Combo Black solo se vende en Black Friday: pasada la fecha se quita de carritos guardados
       var bfOn = !window.FRY_BF || window.FRY_BF.active();
       cart = cart.filter(function (i) { return bfOn || i.name !== "Combo Black"; });
