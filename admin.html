@@ -279,6 +279,12 @@
           <p style="color:var(--cream-mute); font-size:13px; margin-bottom:14px;">Sale desde el correo de FRY. a todos los suscriptores. El enlace para darse de baja se añade solo a cada correo, con el email de cada persona. Escribe {nombre} donde quieras su nombre de pila.</p>
           <div class="co-field" style="margin-bottom:12px;"><label for="promoSubject">Asunto</label><input type="text" id="promoSubject" placeholder="Ej: Esta semana, Combo Black a 36" /></div>
           <div class="co-field" style="margin-bottom:12px;"><label for="promoText">Mensaje</label><textarea id="promoText" rows="6" placeholder="Hola {nombre},&#10;&#10;Esta semana tenemos…"></textarea></div>
+          <div class="co-field" style="margin-bottom:12px;">
+            <label for="promoFiles">Imágenes o archivos (opcional)</label>
+            <input type="file" id="promoFiles" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt" />
+            <div id="promoFilesList" style="font-size:13px; color:var(--cream-mute); margin-top:6px;"></div>
+            <p style="color:var(--cream-mute); font-size:12px; margin:6px 0 0;">Las <b>imágenes</b> se ven dentro del correo, debajo del texto y encima del botón (como el logo). Los <b>PDF y demás archivos</b> van como adjunto. Máximo 6 archivos y unos 5 MB en total.</p>
+          </div>
           <div style="display:grid; grid-template-columns:1fr 2fr; gap:10px; margin-bottom:12px;">
             <div class="co-field" style="margin:0;"><label for="promoBtnText">Texto del botón (opcional)</label><input type="text" id="promoBtnText" placeholder="Ej: Responder la encuesta" /></div>
             <div class="co-field" style="margin:0;"><label for="promoBtnUrl">Enlace del botón (opcional)</label><input type="text" id="promoBtnUrl" placeholder="https://fry-deb.github.io/Fry.-Website/encuesta.html" /></div>
@@ -1115,13 +1121,63 @@
   }
   // Envía un correo promocional a cada destinatario, de uno en uno, desde el Apps Script (el enlace de baja lo pone el script).
   var promoCta = null;
+  var promoFiles = [];
+  (function () {
+    var inp = document.getElementById("promoFiles"), box = document.getElementById("promoFilesList");
+    if (!inp) return;
+    function kb(n) { return n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " KB"; }
+    function toB64(blobOrFile) {
+      return new Promise(function (res, rej) {
+        var fr = new FileReader();
+        fr.onload = function () { res(String(fr.result).split(",")[1] || ""); };
+        fr.onerror = rej; fr.readAsDataURL(blobOrFile);
+      });
+    }
+    function shrink(file) {
+      return new Promise(function (res, rej) {
+        var url = URL.createObjectURL(file), im = new Image();
+        im.onload = function () {
+          var w = im.naturalWidth, h = im.naturalHeight, max = 1280;
+          if (w > max) { h = Math.round(h * max / w); w = max; }
+          var c = document.createElement("canvas"); c.width = w; c.height = h;
+          var g = c.getContext("2d"); g.fillStyle = "#111111"; g.fillRect(0, 0, w, h); g.drawImage(im, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          c.toBlob(function (b) { b ? res(b) : rej(); }, "image/jpeg", 0.86);
+        };
+        im.onerror = function () { URL.revokeObjectURL(url); rej(); };
+        im.src = url;
+      });
+    }
+    inp.addEventListener("change", function () {
+      var files = Array.prototype.slice.call(inp.files || [], 0, 6);
+      promoFiles = []; box.textContent = files.length ? "Preparando…" : "";
+      var total = 0, lines = [];
+      files.reduce(function (p, f) {
+        return p.then(function () {
+          var isImg = /^image\//.test(f.type) && !/gif/.test(f.type);
+          var pr = isImg ? shrink(f).then(function (b) { return { blob: b, name: f.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", inline: true }; })
+                         : Promise.resolve({ blob: f, name: f.name, mime: f.type || "application/octet-stream", inline: /gif/.test(f.type) });
+          return pr.then(function (o) {
+            total += o.blob.size;
+            return toB64(o.blob).then(function (data) {
+              promoFiles.push({ name: o.name, mime: o.mime, data: data, inline: o.inline });
+              lines.push((o.inline ? "🖼 en el correo: " : "📎 adjunto: ") + o.name + " (" + kb(o.blob.size) + ")");
+            });
+          }).catch(function () { lines.push("No se pudo leer: " + f.name); });
+        });
+      }, Promise.resolve()).then(function () {
+        if (total > 5 * 1048576) { promoFiles = []; inp.value = ""; box.textContent = "Demasiado grande (" + kb(total) + "). Quita alguno: el máximo son unos 5 MB."; return; }
+        box.innerHTML = lines.map(function (l) { return l.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }).join("<br>");
+      });
+    });
+  })();
   function promoSend(list, subject, text, reason, msgEl, afterEach) {
     var i = 0, ok = 0, fail = 0, stop = "";
     return new Promise(function (resolve) {
       (function next() {
         if (i >= list.length || stop) { resolve({ ok: ok, fail: fail, left: list.length - i, stop: stop }); return; }
         var r = list[i++];
-        fetch(FRY_SHEETS.url, { method: "POST", body: JSON.stringify({ token: FRY_SHEETS.token, action: "promo_email", to: r.email, name: r.name || "", subject: subject, text: text, reason: reason, cta_text: promoCta ? promoCta.text : "", cta_url: promoCta ? promoCta.url : "" }) })
+        fetch(FRY_SHEETS.url, { method: "POST", body: JSON.stringify({ token: FRY_SHEETS.token, action: "promo_email", to: r.email, name: r.name || "", subject: subject, text: text, reason: reason, cta_text: promoCta ? promoCta.text : "", cta_url: promoCta ? promoCta.url : "", files: promoFiles }) })
           .then(function (x) { return x.json(); })
           .then(function (res) {
             if (res && res.ok) { ok++; return afterEach ? afterEach(r) : null; }
