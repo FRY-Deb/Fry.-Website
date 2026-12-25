@@ -1544,7 +1544,7 @@
         blockMsgEl.textContent = marketingProblem();
         blockMsgEl.style.display = "block";
       } else if (blockReason === "paused") {
-        blockMsgEl.textContent = "Pedidos cerrados por Navidad: volvemos el 25 a las 13:00. ¡Felices fiestas! Gracias por estar ahí.";
+        blockMsgEl.textContent = "Pedidos cerrados por Navidad: volvemos el 26 a las 13:00. ¡Felices fiestas! Gracias por estar ahí.";
         blockMsgEl.style.display = "block";
       } else if (blockReason === "hours") {
         var hoursText = (typeof fryTodayHoursText === "function" && cachedHours) ? fryTodayHoursText(new Date(), cachedHours) : "";
@@ -1659,10 +1659,10 @@
   // --- pausa de pedidos por falta de producto ---
   // Cierra los pedidos SOLO el día indicado (fecha local, AAAA-MM-DD);
   // al día siguiente se desactiva sola. Para quitarla antes, vaciar la constante.
-  // Navidad 2026: sin pedidos desde el 24/12 a las 00:00 hasta el 25/12 a las 13:00 (hora local).
+  // Navidad 2026: sin pedidos desde el 24/12 a las 00:00 hasta el 26/12 a las 13:00 (hora local).
   // Pasada esa hora se desactiva sola.
   var FRY_PAUSE_FROM = new Date(2026, 11, 24, 0, 0, 0);
-  var FRY_PAUSE_UNTIL = new Date(2026, 11, 25, 13, 0, 0);
+  var FRY_PAUSE_UNTIL = new Date(2026, 11, 26, 13, 0, 0);
   function isPausedToday() {
     var now = new Date();
     return now >= FRY_PAUSE_FROM && now < FRY_PAUSE_UNTIL;
@@ -1673,11 +1673,11 @@
     var bar = document.createElement("div");
     bar.className = "promo-bar pause-bar";
     bar.setAttribute("role", "status");
-    bar.innerHTML = '<span class="promo-bar-tag">Navidad</span> Pedidos cerrados hasta el 25 a las 13:00. <strong>¡Felices fiestas!</strong>';
+    bar.innerHTML = '<span class="promo-bar-tag">Navidad</span> Pedidos cerrados hasta el 26 a las 13:00. <strong>¡Felices fiestas!</strong>';
     document.body.insertBefore(bar, document.body.firstChild);
     document.body.classList.add("has-promo-bar");
     var live = document.querySelector(".hero-meta .live-dot");
-    if (live && live.parentNode) { live.parentNode.innerHTML = '<span class="live-dot" style="background:#888;box-shadow:none"></span> &nbsp;Cerrado por Navidad hasta el 25 a las 13:00'; }
+    if (live && live.parentNode) { live.parentNode.innerHTML = '<span class="live-dot" style="background:#888;box-shadow:none"></span> &nbsp;Cerrado por Navidad hasta el 26 a las 13:00'; }
     // los botones de añadir se (re)dibujan solos: los bloqueamos con un clic en fase de captura y con estilo
     var addSel = "[data-qty-add], [data-qty-inc], [data-qty-plus], [data-add-to-cart], [data-add-to-cart-variant]";
     var st = document.createElement("style");
