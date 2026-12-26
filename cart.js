@@ -1698,6 +1698,13 @@
   function selMoney(n) { return n.toFixed(2).replace(".", ","); }
   function applySel() {
     if (!selActive()) return;
+    var shows = document.querySelectorAll("[data-sel-show]");
+    for (var k = 0; k < shows.length; k++) shows[k].hidden = false;
+    var bar = document.querySelector(".promo-bar");
+    if (bar) {
+      bar.setAttribute("href", "carta.html#adios2026");
+      bar.innerHTML = '<span class="promo-bar-tag">Adiós 2026</span> FRY BITES <strong>-26 %</strong> <span class="promo-bar-go">Ver en la carta →</span>';
+    }
     Object.keys(FRY_SEL_PRICES).forEach(function (n) { CURRENT_PRICES[n] = FRY_SEL_PRICES[n][1]; });
     UPSELL_BITES.forEach(function (o) {
       var p = FRY_SEL_PRICES[o.value];

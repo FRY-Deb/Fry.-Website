@@ -1833,3 +1833,5 @@ body.rk-lock { overflow: hidden; }
 body.has-promo-bar { padding-top: 36px; }
 body.has-promo-bar .nav { top: 36px; }
 @media (max-width: 560px) { .promo-bar { font-size: 12px; gap: 6px; } .promo-bar-go { display: none; } }
+
+[data-sel-show][hidden] { display: none !important; }
