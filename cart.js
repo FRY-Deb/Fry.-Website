@@ -94,6 +94,7 @@
       // el Combo Black solo se vende en Black Friday: pasada la fecha se quita de carritos guardados
       var bfOn = !window.FRY_BF || window.FRY_BF.active();
       cart = cart.filter(function (i) { return bfOn || i.name !== "Combo Black"; });
+      if (selActive()) cart = cart.filter(function (i) { return FRY_SEL_OUT.indexOf(i.name) === -1; });
       cart.forEach(function (i) {
         if (LEGACY_NAMES.hasOwnProperty(i.name)) i.name = LEGACY_NAMES[i.name];
         if (CURRENT_PRICES.hasOwnProperty(i.name)) i.price = CURRENT_PRICES[i.name];
@@ -1688,7 +1689,40 @@
     }, true);
   }
 
+  // --- Fin de semana 26-27/12/2026: FRY BITES -26 % y sin tiras ni Combo Loud ---
+  // Se desactiva solo el 28/12 a las 00:00.
+  var FRY_SEL_UNTIL = new Date(2026, 11, 28, 0, 0, 0);
+  var FRY_SEL_PRICES = { "FRY BITES — 10 uds": [4.5, 3.3], "FRY BITES — 20 uds": [8.5, 6.3], "FRY BITES — 30 uds": [11.9, 8.8] };
+  var FRY_SEL_OUT = ["Ración 4 Tiras", "Combo Loud"];
+  function selActive() { return new Date() < FRY_SEL_UNTIL; }
+  function selMoney(n) { return n.toFixed(2).replace(".", ","); }
+  function applySel() {
+    if (!selActive()) return;
+    Object.keys(FRY_SEL_PRICES).forEach(function (n) { CURRENT_PRICES[n] = FRY_SEL_PRICES[n][1]; });
+    UPSELL_BITES.forEach(function (o) {
+      var p = FRY_SEL_PRICES[o.value];
+      o.price = selMoney(p[1]);
+      o.label = o.label.split(" — ")[0] + " — " + o.price + " (-26 %)";
+    });
+    var controls = document.querySelectorAll("[data-qty-control]");
+    for (var i = 0; i < controls.length; i++) {
+      var c = controls[i], name = c.getAttribute("data-name"), card = c.closest(".menu-card");
+      var title = card && card.querySelector(".menu-card-name");
+      var price = card && card.querySelector(".menu-card-price");
+      if (FRY_SEL_PRICES[name]) {
+        var p = FRY_SEL_PRICES[name];
+        c.setAttribute("data-price", selMoney(p[1]));
+        if (price) price.innerHTML = '<s class="bf-old">' + selMoney(p[0]) + "</s>" + selMoney(p[1]);
+        if (title) title.insertAdjacentHTML("beforeend", '<span class="menu-card-new-badge">-26 %</span>');
+      } else if (FRY_SEL_OUT.indexOf(name) !== -1) {
+        c.removeAttribute("data-qty-control");
+        c.innerHTML = '<span class="menu-card-soldout-badge">Agotado este fin de semana</span>';
+      }
+    }
+  }
+
   function boot() {
+    applySel();
     showPauseBanner();
     bindAddButtons();
     initQtyControls();
